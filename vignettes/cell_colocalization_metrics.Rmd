@@ -334,7 +334,7 @@ print(fast_co_occurrence)
 
 
 # Gradient-based forms of these metrics
-These 9 metrics are calculated for a single distance/sphere radius – this gives 
+These 10 metrics are calculated for a single distance/sphere radius – this gives 
 users the ability to choose the type of cellular interactions they are 
 interested in. For example, setting this distance to be slightly larger than the 
 diameter of a cell may implicate cell-cell interactions, while using a much 
@@ -347,7 +347,7 @@ increasing sphere radii and plotting the output of the chosen metric against
 this gradient of sphere radii. This is traditionally how the CK, CL and CG are 
 calculated.
 
-For MS, NMS, CK, CL, CG, and COO, a single value is outputted for each sphere 
+For MS, NMS, CK, CL, CG, COO, and FCO, a single value is outputted for each sphere 
 radius, and the gradient-based graph can be plotted. In contrast, for NC, CIN, 
 and NE, each reference cell has its own corresponding value. Therefore, to plot 
 the gradient-based graph for these metrics, an average value across all 
