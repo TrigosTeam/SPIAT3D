@@ -107,29 +107,26 @@ plot the alpha hull clusters.</p>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Get simulated SpatialExperiment object to use as an example for analysis</span></span></span>
-<span class="r-in"><span><span class="va">simulated_spe</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"simulated_spe.rds"</span>, package <span class="op">=</span> <span class="st">"SPIAT3D"</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>cannot open compressed file '', probable reason 'No such file or directory'</span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error in gzfile(file, "rb"):</span> cannot open the connection</span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># # Get simulated SpatialExperiment object to use as an example for analysis</span></span></span>
+<span class="r-in"><span><span class="co"># simulated_spe &lt;- readRDS(system.file("extdata", "simulated_spe.rds", package = "SPIAT3D"))</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># Alpha hull clustering depends on alphashape3d package, which depends on rgl</span></span></span>
-<span class="r-in"><span><span class="co"># package, and you might need to run this code, as newer mac versions don't</span></span></span>
-<span class="r-in"><span><span class="co"># support rgl.</span></span></span>
-<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Sys.info.html" class="external-link">Sys.info</a></span><span class="op">(</span><span class="op">)</span><span class="op">[[</span><span class="st">"sysname"</span><span class="op">]</span><span class="op">]</span> <span class="op">==</span> <span class="st">"Darwin"</span><span class="op">)</span> <span class="op">{</span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>rgl.useNULL <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>rgl.printRglwidget <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="op">}</span></span></span>
+<span class="r-in"><span><span class="co"># # Alpha hull clustering depends on alphashape3d package, which depends on rgl</span></span></span>
+<span class="r-in"><span><span class="co"># # package, and you might need to run this code, as newer mac versions don't</span></span></span>
+<span class="r-in"><span><span class="co"># # support rgl.</span></span></span>
+<span class="r-in"><span><span class="co"># if (Sys.info()[["sysname"]] == "Darwin") {</span></span></span>
+<span class="r-in"><span><span class="co">#   options(rgl.useNULL = TRUE)</span></span></span>
+<span class="r-in"><span><span class="co">#   options(rgl.printRglwidget = TRUE)</span></span></span>
+<span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># Alpha hull clustering</span></span></span>
-<span class="r-in"><span><span class="va">alpha_hull_spe</span> <span class="op">&lt;-</span> <span class="fu">alpha_hull_clustering3D</span><span class="op">(</span></span></span>
-<span class="r-in"><span>    spe <span class="op">=</span> <span class="va">simulated_spe</span>,</span></span>
-<span class="r-in"><span>    cell_types_of_interest <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Tumour"</span>, <span class="st">"Immune"</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>    alpha <span class="op">=</span> <span class="fl">8</span>,</span></span>
-<span class="r-in"><span>    minimum_cells_in_cluster <span class="op">=</span> <span class="fl">5</span>,</span></span>
-<span class="r-in"><span>    feature_colname <span class="op">=</span> <span class="st">"Cell.Type"</span>,</span></span>
-<span class="r-in"><span>    plot_image <span class="op">=</span> <span class="cn">TRUE</span></span></span>
-<span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> object 'simulated_spe' not found</span>
+<span class="r-in"><span><span class="co"># # Alpha hull clustering</span></span></span>
+<span class="r-in"><span><span class="co"># alpha_hull_spe &lt;- alpha_hull_clustering3D(</span></span></span>
+<span class="r-in"><span><span class="co">#     spe = simulated_spe,</span></span></span>
+<span class="r-in"><span><span class="co">#     cell_types_of_interest = c("Tumour", "Immune"),</span></span></span>
+<span class="r-in"><span><span class="co">#     alpha = 8,</span></span></span>
+<span class="r-in"><span><span class="co">#     minimum_cells_in_cluster = 5,</span></span></span>
+<span class="r-in"><span><span class="co">#     feature_colname = "Cell.Type",</span></span></span>
+<span class="r-in"><span><span class="co">#     plot_image = TRUE</span></span></span>
+<span class="r-in"><span><span class="co"># )</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

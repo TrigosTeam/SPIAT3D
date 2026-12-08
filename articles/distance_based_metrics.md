@@ -108,7 +108,7 @@ fig <- plot_distances_between_cell_types_violin3D(
     distances_df = minimum_distances,
     scales = "free_x"
 )
-#> Plots show mean ± sd
+#> Plots show mean +/- sd
 methods::show(fig)
 ```
 
