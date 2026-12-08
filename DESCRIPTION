@@ -12,20 +12,21 @@ License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Imports:
-  BiocManager,
-  dbscan,
-  apcluster,
-  plotly,
-  reshape2,
-  gtools,
-  dplyr,
-  magrittr,
-  viridis,
-  grDevices,
-  SummarizedExperiment,
-  cowplot,
-  RANN,
-  Hmisc
+    BiocManager,
+    dbscan,
+    apcluster,
+    plotly,
+    reshape2,
+    gtools,
+    dplyr,
+    magrittr,
+    viridis,
+    grDevices,
+    SummarizedExperiment,
+    cowplot,
+    RANN,
+    Hmisc,
+    ggplot2
 URL: https://github.com/TrigosTeam/SPIAT3D, https://trigosteam.github.io/SPIAT3D/
 Suggests: 
     SpatialExperiment,
