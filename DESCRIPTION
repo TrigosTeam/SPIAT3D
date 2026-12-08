@@ -26,7 +26,7 @@ Imports:
   cowplot,
   RANN,
   Hmisc
-URL: https://github.com/TrigosTeam/SPIAT3D
+URL: https://github.com/TrigosTeam/SPIAT3D, https://trigosteam.github.io/SPIAT3D/
 Suggests: 
     SpatialExperiment,
     knitr,
