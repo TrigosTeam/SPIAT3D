@@ -1,0 +1,13 @@
+pandoc: 3.8.3
+pkgdown: 2.2.1
+pkgdown_sha: ~
+articles:
+  basics_of_the_SpatialExperiment_object: basics_of_the_SpatialExperiment_object.html
+  cell_colocalization_metrics: cell_colocalization_metrics.html
+  clustering_algorithms: clustering_algorithms.html
+  distance_based_metrics: distance_based_metrics.html
+  spatial_heterogeneity_metrics: spatial_heterogeneity_metrics.html
+last_built: 2026-12-08T04:36Z
+urls:
+  reference: https://trigosteam.github.io/SPIAT3D/reference
+  article: https://trigosteam.github.io/SPIAT3D/articles
