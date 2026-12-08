@@ -54,7 +54,7 @@ plot_distances_between_cell_types_violin3D <- function(distances_df,
     labs(title="Cell distances", x = "Reference/Target pair", y = "Distance") +
     stat_summary(fun.data = "mean_sdl", fun.args = list(mult= 1), colour = "red")
 
-  message("Plots show mean ± sd")
+  message("Plots show mean +/- sd")
 
   return(fig)
 }
