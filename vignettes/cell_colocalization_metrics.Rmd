@@ -42,6 +42,8 @@ There are 9 different cell colocalization metrics available in SPIAT3D:
 
 9. Co-occurrence (COO)
 
+10. Fast co-occurrence (FCO)
+
 This vignette will go through how to use these colocalization metrics, plus some
 extra stuff :). Firstly, you will need 3D spatial data to analyse. I will be 
 using a simulated dataset available in this package.
@@ -277,12 +279,12 @@ which has been adapted to SPIAT3D.
 
 For a given sphere radius, a COO metric is calculated by determining the average
 proportion of target cells found within the spheres of the reference cells, and 
-comparing this to the overall proportion of target cells found within the 
-tissue. 
+comparing this to the average proportion of target cells found within the 
+spheres of all cells. 
 
 If the cells in the tissue followed a complete spatial randomness distribution, 
 COO would equal 1, as the proportion of target cells around reach reference cell 
-would match the proportion of target cells in the tissue sample. 
+would match the proportion of target cells around any and all cells.
 
 Hence, interpreting co-occurrence is straightforward, as observed COO values 
 greater than 1 indicate clustering between reference and target cells, while 
@@ -298,6 +300,36 @@ co_occurrence <- calculate_co_occurrence3D(
 )
 
 print(co_occurrence)
+```
+
+
+# 10. Fast co-occurrence (FCO)
+Fast co-occurrence (FCO) is a spatial metric which is similar to the COO metric.
+
+Similar to COO, FCO first calculates the average proportion of target cells 
+found within the sphere of the reference cells. However, this is compared to the
+overall proportion of target cells founds within the tissue (rather than within
+the sphere of all cells). 
+
+The interpretation of the FCO metric is the same as the COO metric - observed
+FCO values greater than 1 indicate clustering between reference and target 
+cells, while values less than 1 indicate repulsion.
+
+Our testing showed that values and trends obtained with FCO were comparable to 
+COO. Additionally, FCO requires less memory and is faster than COO, as
+calculating the proportion of target cells in the entire tissue is a very
+simple calculation.
+
+```{r}
+fast_co_occurrence <- calculate_fast_co_occurrence3D(
+    spe = simulated_spe,
+    reference_cell_type = "Tumour",
+    target_cell_types = c("Tumour", "Immune"),
+    radius = 30,
+    feature_colname = "Cell.Type"
+)
+
+print(fast_co_occurrence)
 ```
 
 
@@ -376,8 +408,7 @@ gradient_cc_output <- calculate_all_gradient_cc_metrics3D(
     reference_cell_type = "Tumour",
     target_cell_types = c("Tumour", "Immune"),
     radii = seq(20, 100, 10),
-    feature_colname = "Cell.Type",
-    plot_image = FALSE # I'm not going to plot, because there are many plots
+    feature_colname = "Cell.Type"
 )
 ```
 
