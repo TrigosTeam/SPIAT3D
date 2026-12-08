@@ -22,7 +22,7 @@ library(SPIAT3D)
 Cell colocalization metrics help to quantify whether different cell types exist
 in the close proximity, which may indicate cell-to-cell communication.
 
-There are 9 different cell colocalization metrics available in SPIAT3D:
+There are 10 different cell colocalization metrics available in SPIAT3D:
 
 1. Neighbourhood counts (NC)
 
