@@ -1,3 +1,100 @@
+alpha_hull_clustering3D <- function(spe,
+                                    cell_types_of_interest,
+                                    alpha,
+                                    minimum_cells_in_cluster,
+                                    feature_colname,
+                                    plot_image = TRUE) {
+
+  # Check input parameters
+  if (class(spe) != "SpatialExperiment") {
+    stop("`spe` is not a SpatialExperiment object.")
+  }
+  # Check if there are empty strings or string of only spaces in 'cell_types_of_interest'
+  if (length(spe[[feature_colname]][trimws(spe[[feature_colname]]) == ""]) > 0) {
+    stop("spe cannot contain cell types that are an empty string or a string of only spaces.")
+  }
+
+  ## Check cell types of interest are found in the spe object
+  unknown_cell_types <- setdiff(cell_types_of_interest, spe[[feature_colname]])
+  if (length(unknown_cell_types) != 0) {
+    stop(paste("The following cell types in cell_types_of_interest are not found in the spe object:\n   ",
+               paste(unknown_cell_types, collapse = ", ")))
+  }
+  if (!(is.numeric(alpha) && length(alpha) == 1 && alpha > 0)) {
+    stop("`alpha` is not a positive numeric.")
+  }
+  if (!(is.integer(minimum_cells_in_cluster) && length(minimum_cells_in_cluster) == 1 || (is.numeric(minimum_cells_in_cluster) && length(minimum_cells_in_cluster) == 1 && minimum_cells_in_cluster > 0 && minimum_cells_in_cluster%%1 == 0))) {
+    stop("`minimum_cells_in_cluster` is not a positive integer.")
+  }
+  if (!is.character(feature_colname)) {
+    stop("`feature_colname` is not a character.")
+  }
+  if (is.null(spe[[feature_colname]])) {
+    stop(paste("No column called", feature_colname, "found in spe object."))
+  }
+  if (!is.logical(plot_image)) {
+    stop("`plot_image` is not a logical (TRUE or FALSE).")
+  }
+
+  ## Subset for the chosen cell_types_of_interest
+  spe_subset <- spe[ , spe[[feature_colname]] %in% cell_types_of_interest]
+  spe_subset_coords <- SpatialExperiment::spatialCoords(spe_subset)
+
+  ## Get the alpha hull
+  alpha_hull <- alphashape3d::ashape3d(as.matrix(spe_subset_coords), alpha = alpha)
+
+  if (sum(alpha_hull$triang[, 9]) == 0) stop("alpha value is too small? No alpha hulls identified")
+
+  ## Determine which alpha hull cluster each cell_type_of_interest belongs to
+  alpha_hull_clusters <- alphashape3d::components_ashape3d(alpha_hull)
+
+  ## Convert spe object to data frame
+  df <- data.frame(SpatialExperiment::spatialCoords(spe), SummarizedExperiment::colData(spe))
+
+  df_cell_types_of_interest <- df[df[[feature_colname]] %in% cell_types_of_interest, ]
+  df_other_cell_types <- df[!(df[[feature_colname]] %in% cell_types_of_interest), ]
+
+  df_cell_types_of_interest$alpha_hull_cluster <- alpha_hull_clusters
+  df_other_cell_types$alpha_hull_cluster <- 0
+
+  ## Ignore cell_types_of_interest which belong to an alpha hull cluster with less than minimum_cells_in_cluster
+  alpha_hull_clusters_table <- table(alpha_hull_clusters)
+  maximium_alpha_hull_cluster <- Position(function(x) x < minimum_cells_in_cluster, alpha_hull_clusters_table)
+  maximium_alpha_hull_cluster <- as.numeric(names(alpha_hull_clusters_table[maximium_alpha_hull_cluster]))
+
+  if (!is.na(maximium_alpha_hull_cluster) && maximium_alpha_hull_cluster != -1) {
+    spe_subset_coords <- spe_subset_coords[alpha_hull_clusters >= 1 & alpha_hull_clusters < maximium_alpha_hull_cluster, ]
+
+    df_cell_types_of_interest$alpha_hull_cluster <- ifelse(alpha_hull_clusters >= 1 & alpha_hull_clusters < maximium_alpha_hull_cluster,
+                                                           alpha_hull_clusters, 0)
+
+    ## Get the alpha hull again...
+    alpha_hull <- alphashape3d::ashape3d(as.matrix(spe_subset_coords), alpha = alpha)
+  }
+
+  ## Convert data frame to spe object
+  df <- rbind(df_cell_types_of_interest, df_other_cell_types)
+
+  spe <- SpatialExperiment::SpatialExperiment(
+    assay = matrix(data = NA, nrow = 0, ncol = nrow(df)),
+    colData = df,
+    spatialCoordsNames = c("Cell.X.Position", "Cell.Y.Position", "Cell.Z.Position"),
+    metadata = spe@metadata)
+
+  ## Get the information of the vertices and faces of the alpha hull (what 3 vertices make up each face triangle?)
+  vertices <- alpha_hull$x
+  faces <- alpha_hull$triang[alpha_hull$triang[, 9] == 2, c("tr1", "tr2", "tr3")]
+  spe@metadata$alpha_hull <- list(vertices = vertices, faces = faces, ashape3d_object = alpha_hull)
+
+  ## Plot
+  if (plot_image) {
+    fig <- plot_alpha_hull_clusters3D(spe, feature_colname = feature_colname)
+    methods::show(fig)
+  }
+
+  return(spe)
+}
+
 calculate_all_gradient_cc_metrics3D <- function(spe,
                                                 reference_cell_type,
                                                 target_cell_types,
@@ -282,6 +379,86 @@ calculate_all_single_radius_cc_metrics3D <- function(spe,
   return(result)
 }
 
+calculate_border_of_clusters3D <- function(spe,
+                                           radius,
+                                           cluster_colname,
+                                           feature_colname,
+                                           plot_image = TRUE) {
+
+  # Check input parameters
+  if (class(spe) != "SpatialExperiment") {
+    stop("`spe` is not a SpatialExperiment object.")
+  }
+  # Check if there are empty strings or string of only spaces in 'cell_types_of_interest'
+  if (length(spe[[feature_colname]][trimws(spe[[feature_colname]]) == ""]) > 0) {
+    stop("spe cannot contain cell types that are an empty string or a string of only spaces.")
+  }
+  if (!(is.numeric(radius) && length(radius) == 1 && radius > 0)) {
+    stop("`radius` is not a positive numeric.")
+  }
+  if (!is.character(cluster_colname)) {
+    stop("`cluster_colname` is not a character. This should be 'alpha_hull_cluster', 'dbscan_cluster', or 'grid_based_cluster', depending on the chosen method.")
+  }
+  if (is.null(spe[[cluster_colname]])) {
+    stop(paste("No column called", cluster_colname, "found in spe object."))
+  }
+  if (!is.character(feature_colname)) {
+    stop("`feature_colname` is not a character.")
+  }
+  if (is.null(spe[[feature_colname]])) {
+    stop(paste("No column called", feature_colname, "found in spe object."))
+  }
+  if (!is.logical(plot_image)) {
+    stop("`plot_image` is not a logical (TRUE or FALSE).")
+  }
+
+  ## Get spatial coords of spe
+  spe_coords <- data.frame(SpatialExperiment::spatialCoords(spe))
+
+  ## Get coords of non-cluster cells
+  non_cluster_coords <- spe_coords[spe[[cluster_colname]] == 0, ]
+
+  # New column for spe object: 'cluster_border'. Default is 'outside'
+  spe$cluster_border <- "outside"
+
+  # Label cells part of a cluster (e.g. 'cluster1')
+  spe$cluster_border[spe[[cluster_colname]] != 0] <- paste("inside_C", spe[[cluster_colname]][spe[[cluster_colname]] != 0], sep = "")
+
+  ## Iterate for each cluster
+  n_clusters <- max(spe[[cluster_colname]])
+
+  for (i in seq_len(n_clusters)) {
+
+    ## Subset for cells in the current cluster of interest
+    cluster_coords <- spe_coords[spe[[cluster_colname]] == i, ]
+
+    # For each cell in the current cluster, check how many other cells in the cluster are in its radius
+    cluster_to_cluster_interactions <- dbscan::frNN(cluster_coords, radius)
+
+    # Determine the median minimum number of cluster cells found in the radius of cluster cell. Use this as the threshold for non-cluster cells.
+    non_cluster_threshold <- quantile(unlist(lapply(cluster_to_cluster_interactions$dist, length)), 0.5)
+
+    # For each non-cluster cell, check how many cluster cells are in its radius.
+    non_cluster_to_cluster_interactions <- dbscan::frNN(cluster_coords, radius, non_cluster_coords)
+
+    # If number of cluster cells found in the radius of non-cluster cells is greater than threshold, non-cluster cell has probably infiltrated cluster too
+    n_cluster_cells_in_non_cluster_cell_radius <- unlist(lapply(non_cluster_to_cluster_interactions$id, length))
+
+    spe$cluster_border[as.numeric(names(non_cluster_to_cluster_interactions$id)[n_cluster_cells_in_non_cluster_cell_radius > non_cluster_threshold])] <- paste("infiltrated_C", i, sep = "")
+
+    # If number of cluster cells found in the radius of non-cluster cells is less than threshold, but greater than 0, non-cluster cell is probably on the border
+    spe$cluster_border[as.numeric(names(non_cluster_to_cluster_interactions$id)[n_cluster_cells_in_non_cluster_cell_radius > 0 & n_cluster_cells_in_non_cluster_cell_radius < non_cluster_threshold])] <- paste("border_C", i, sep = "")
+  }
+
+  ## Plot
+  if (plot_image) {
+    fig <- plot_cells3D(spe, feature_colname = "cluster_border")
+    methods::show(fig)
+  }
+
+  return(spe)
+}
+
 calculate_cell_proportion_grid_metrics3D <- function(spe,
                                                      n_splits,
                                                      reference_cell_types,
@@ -360,6 +537,49 @@ calculate_cell_proportion_grid_metrics3D <- function(spe,
   ## Plot
   if (plot_image) {
     fig <- plot_grid_metrics_continuous3D(result, "proportion")
+    methods::show(fig)
+  }
+
+  return(result)
+}
+
+calculate_cell_proportions_of_clusters3D <- function(spe,
+                                                     cluster_colname,
+                                                     feature_colname = "Cell.Type",
+                                                     plot_image = T) {
+
+  # Get number of clusters
+  n_clusters <- max(spe[[cluster_colname]])
+
+  ## Get different cell types found in the clusters (alphabetical for consistency)
+  cell_types <- unique(spe[[feature_colname]][spe[[cluster_colname]] != 0])
+  cell_types <- cell_types[order(cell_types)]
+
+  ## For each cluster, determine the size and cell proportion of each cluster
+  result <- data.frame(matrix(nrow = n_clusters, ncol = 2 + length(cell_types)))
+  colnames(result) <- c("cluster_number", "n_cells", cell_types)
+  result$cluster_number <- as.character(seq(n_clusters))
+
+  for (i in seq(n_clusters)) {
+    cells_in_cluster <- spe[[feature_colname]][spe[[cluster_colname]] == i]
+    result[i, "n_cells"] <- length(cells_in_cluster)
+
+    for (cell_type in cell_types) {
+      result[i, cell_type] <- sum(cells_in_cluster == cell_type) / result[i, "n_cells"]
+    }
+  }
+
+  ## Plot
+  if (plot_image) {
+    plot_result <- reshape2::melt(result, id.vars = c("cluster_number", "n_cells"))
+    fig <- ggplot(plot_result, aes(cluster_number, value, fill = variable)) +
+      geom_bar(stat = "identity") +
+      labs(title = "Cell proportions of each cluster", x = "", y = "Cell proportion") +
+      scale_x_discrete(labels = paste("cluster_", result$cluster_number, ", n = ", result$n_cells, sep = "")) +
+      guides(fill = guide_legend(title="Cell type")) +
+      theme_bw() +
+      theme(plot.title = element_text(hjust = 0.5))
+
     methods::show(fig)
   }
 
@@ -507,6 +727,41 @@ calculate_cells_in_neighbourhood3D <- function(spe,
 
   return(neighbourhood_counts_df)
 }
+
+calculate_center_of_clusters3D <- function(spe,
+                                           cluster_colname) {
+
+  # Check input parameters
+  if (class(spe) != "SpatialExperiment") {
+    stop("`spe` is not a SpatialExperiment object.")
+  }
+  if (!is.character(cluster_colname)) {
+    stop("`cluster_colname` is not a character. This should be 'alpha_hull_cluster', 'dbscan_cluster', or 'grid_based_cluster', depending on the chosen method.")
+  }
+  if (is.null(spe[[cluster_colname]])) {
+    stop(paste("No column called", cluster_colname, "found in spe object."))
+  }
+
+  # Get number of clusters
+  n_clusters <- max(spe[[cluster_colname]])
+
+  # Get spe coords
+  spe_coords <- SpatialExperiment::spatialCoords(spe)
+
+  ## For each cluster, determine the number of cells in each cluster of each cluster
+  result <- data.frame(matrix(nrow = n_clusters, ncol = 4))
+  colnames(result) <- c("cluster_number", "Centre.X.Position", "Centre.Y.Position", "Centre.Z.Position")
+
+  result$cluster_number <- as.character(seq(n_clusters))
+  for (i in seq(n_clusters)) {
+    spe_cluster_coords <- spe_coords[spe[[cluster_colname]] == i, ]
+    result[i, c("Centre.X.Position", "Centre.Y.Position", "Centre.Z.Position")] <-
+      apply(spe_cluster_coords, 2, mean)
+  }
+
+  return(result)
+}
+
 
 calculate_co_occurrence_gradient3D <- function(spe,
                                                reference_cell_type,
@@ -854,8 +1109,8 @@ calculate_cross_L3D <- function(spe,
 }
 
 calculate_entropy_background3D <- function(spe,
-                                          cell_types_of_interest,
-                                          feature_colname) {
+                                           cell_types_of_interest,
+                                           feature_colname) {
 
   # NULL case: entropy is undefined
   if (is.null(cell_types_of_interest)) return(NA)
@@ -1176,6 +1431,118 @@ calculate_minimum_distances_between_cell_types3D <- function(spe,
     methods::show(fig)
   }
 
+  return(result)
+}
+
+calculate_minimum_distances_to_clusters3D <- function(spe,
+                                                      cell_types_inside_cluster,
+                                                      cell_types_outside_cluster,
+                                                      cluster_colname,
+                                                      feature_colname,
+                                                      plot_image = T) {
+
+  # Check input parameters
+  if (class(spe) != "SpatialExperiment") {
+    stop("`spe` is not a SpatialExperiment object.")
+  }
+  # Check if there are empty strings or string of only spaces in 'cell_types_of_interest'
+  if (length(spe[[feature_colname]][trimws(spe[[feature_colname]]) == ""]) > 0) {
+    stop("spe cannot contain cell types that are an empty string or a string of only spaces.")
+  }
+  if (!is.character(cell_types_inside_cluster)) {
+    stop("`cell_types_inside_cluster` is not a character vector.")
+  }
+  if (!is.character(cell_types_outside_cluster)) {
+    stop("`cell_types_outside_cluster` is not a character vector.")
+  }
+  if (!is.character(cluster_colname)) {
+    stop("`cluster_colname` is not a character. This should be 'alpha_hull_cluster', 'dbscan_cluster', or 'grid_based_cluster', depending on the chosen method.")
+  }
+  if (is.null(spe[[cluster_colname]])) {
+    stop(paste("No column called", cluster_colname, "found in spe object."))
+  }
+  if (!is.character(feature_colname)) {
+    stop("`feature_colname` is not a character.")
+  }
+  if (is.null(spe[[feature_colname]])) {
+    stop(paste("No column called", feature_colname, "found in spe object."))
+  }
+  if (!is.logical(plot_image)) {
+    stop("`plot_image` is not a logical (TRUE or FALSE).")
+  }
+
+  ## Add Cell.ID column
+  if (is.null(spe[["Cell.ID"]])) {
+    warning("Temporarily adding Cell.Id column to your spe")
+    spe$Cell.ID <- paste("Cell", seq(ncol(spe)), sep = "_")
+  }
+
+  ## For each cell type outside clusters, get their set of coords. These exclude cell types in clusters
+  spe_coords <- SpatialExperiment::spatialCoords(spe)
+
+  # Cells outside cluster have a cluster number of 0 (i.e. they are not in a cluster)
+  spe_outside_cluster <- spe[ , spe[[cluster_colname]] == 0]
+
+  cell_types_outside_cluster_coords <- list()
+  for (cell_type in cell_types_outside_cluster) {
+    cell_types_outside_cluster_coords[[cell_type]] <- SpatialExperiment::spatialCoords(spe_outside_cluster)[spe_outside_cluster[[feature_colname]] == cell_type, ]
+  }
+
+  ## For each cluster, determine the minimum distance of each outside_cell_type
+  result <- vector()
+
+  # Get number of clusters
+  n_clusters <- max(spe[[cluster_colname]])
+
+  for (i in seq(n_clusters)) {
+    # Get coordinates of cells inside current cluster
+    cluster_coords <- spe_coords[spe[[cluster_colname]] == i & spe[[feature_colname]] %in% cell_types_inside_cluster, ]
+    # Get cell types of cells inside current cluster
+    cluster_cell_types <- spe[["Cell.Type"]][spe[[cluster_colname]] == i & spe[[feature_colname]] %in% cell_types_inside_cluster]
+    # Get ids of cells inside current cluster
+    cluster_cell_ids <- spe[["Cell.ID"]][spe[[cluster_colname]] == i & spe[[feature_colname]] %in% cell_types_inside_cluster]
+
+    for (outside_cell_type in cell_types_outside_cluster) {
+      # Get coordinates of cells outside of any cluster
+      curr_cell_type_coords <- cell_types_outside_cluster_coords[[outside_cell_type]]
+
+      # Get minimum distances of each cell outside of any cluster to current cluster
+      all_closest <- RANN::nn2(data = cluster_coords,
+                               query = curr_cell_type_coords,
+                               k = 1)
+
+      local_dist_mins <- data.frame(
+        cluster_number = i,
+        outside_cell_id = as.character(spe_outside_cluster$Cell.ID[spe_outside_cluster[["Cell.Type"]] == outside_cell_type]),
+        outside_cell_type = outside_cell_type,
+        inside_cell_id = cluster_cell_ids[c(all_closest$nn.idx)],
+        inside_cell_type = cluster_cell_types[c(all_closest$nn.idx)],
+        distance = all_closest$nn.dists
+      )
+      ## Remove any 0 distance rows
+      local_dist_mins <- local_dist_mins[local_dist_mins$distance != 0, ]
+      result <- rbind(result, local_dist_mins)
+    }
+
+
+    ## Plot
+    if (plot_image) {
+
+      cluster_number_labs <- paste("cluster_", seq(n_clusters), sep = "")
+      names(cluster_number_labs) <- seq(n_clusters)
+
+      fig <- ggplot(result, aes(x = outside_cell_type, y = distance, fill = outside_cell_type)) +
+        geom_violin() +
+        facet_grid(cluster_number~., scales="free_x", labeller = labeller(cluster_number = cluster_number_labs)) +
+        theme_bw() +
+        theme(axis.ticks.x = element_blank(), plot.title = element_text(hjust = 0.5), legend.position = "none") +
+        labs(title="Minimum cell distances to clusters", x = "Cell type", y = "Distance") +
+        stat_summary(fun.data = "mean_sdl", fun.args = list(mult = 1), colour = "red")
+
+      methods::show(fig)
+    }
+
+  }
   return(result)
 }
 
@@ -1825,6 +2192,172 @@ calculate_spatial_autocorrelation3D <- function(grid_metrics,
   return(I)
 }
 
+calculate_volume_of_clusters3D <- function(spe,
+                                           cluster_colname) {
+
+  # Check input parameters
+  if (class(spe) != "SpatialExperiment") {
+    stop("`spe` is not a SpatialExperiment object.")
+  }
+  if (!is.character(cluster_colname)) {
+    stop("`cluster_colname` is not a character. This should be 'alpha_hull_cluster', 'dbscan_cluster', or 'grid_based_cluster', depending on the chosen method.")
+  }
+  if (is.null(spe[[cluster_colname]])) {
+    stop(paste("No column called", cluster_colname, "found in spe object."))
+  }
+
+  # Get number of clusters
+  n_clusters <- max(spe[[cluster_colname]])
+
+  ### 1. Estimate volume of each cluster by density of the window. ------------
+
+  ## For each cluster, determine the number of cells in each cluster of each cluster
+  result <- data.frame(matrix(nrow = n_clusters, ncol = 2))
+  colnames(result) <- c("cluster_number", "n_cells")
+
+  for (i in seq(n_clusters)) {
+    result[i, "n_cells"] <- sum(spe[[cluster_colname]] == i)
+  }
+  result$cluster_number <- as.character(seq(n_clusters))
+
+  ## Assume window is a rectangular prism
+  spe_coords <- data.frame(SpatialExperiment::spatialCoords(spe))
+
+  length <- round(max(spe_coords$Cell.X.Position) - min(spe_coords$Cell.X.Position))
+  width  <- round(max(spe_coords$Cell.Y.Position) - min(spe_coords$Cell.Y.Position))
+  height <- round(max(spe_coords$Cell.Z.Position) - min(spe_coords$Cell.Z.Position))
+
+  window_volume <- length * width * height
+
+  result$volume_by_density <- (result$n_cells / ncol(spe)) * window_volume
+
+
+  ### 2. If cluster_colname == "alpha_hull_cluster", use the volume method found in the alphashape3d package
+  if (cluster_colname == "alpha_hull_cluster") {
+    result$volume_by_alpha_hull <- alphashape3d::volume_ashape3d(spe@metadata$alpha_hull$ashape3d_object, byComponents = T)
+  }
+
+
+  ### 3. If cluster_colname == "grid_based_cluster", sum the volume of each grid prism to get volume of each cluster
+  if (cluster_colname == "grid_based_cluster") {
+    result$volume_by_grid <- 0
+    i <- 1
+    for (grid_cluster in spe@metadata$grid_prisms) {
+      result[i, "volume_by_grid"] <- sum(grid_cluster$l * grid_cluster$w * grid_cluster$h)
+      i <- i + 1
+    }
+  }
+
+  return(result)
+}
+
+dbscan_clustering3D <- function(spe,
+                                cell_types_of_interest,
+                                radius,
+                                minimum_cells_in_radius,
+                                minimum_cells_in_cluster,
+                                feature_colname,
+                                plot_image = TRUE) {
+
+  # Check input parameters
+  if (class(spe) != "SpatialExperiment") {
+    stop("`spe` is not a SpatialExperiment object.")
+  }
+  # Check if there are empty strings or string of only spaces in 'cell_types_of_interest'
+  if (length(spe[[feature_colname]][trimws(spe[[feature_colname]]) == ""]) > 0) {
+    stop("spe cannot contain cell types that are an empty string or a string of only spaces.")
+  }
+  ## Check cell types of interst are found in the spe object
+  unknown_cell_types <- setdiff(cell_types_of_interest, spe[[feature_colname]])
+  if (length(unknown_cell_types) != 0) {
+    stop(paste("The following cell types in cell_types_of_interest are not found in the spe object:\n   ",
+               paste(unknown_cell_types, collapse = ", ")))
+  }
+  if (!(is.numeric(radius) && length(radius) == 1 && radius > 0)) {
+    stop("`radius` is not a positive numeric.")
+  }
+  if (!(is.integer(minimum_cells_in_radius) && length(minimum_cells_in_radius) == 1 || (is.numeric(minimum_cells_in_radius) && length(minimum_cells_in_radius) == 1 && minimum_cells_in_radius > 0 && minimum_cells_in_radius%%1 == 0))) {
+    stop("`minimum_cells_in_radius` is not a positive integer.")
+  }
+  if (!(is.integer(minimum_cells_in_cluster) && length(minimum_cells_in_cluster) == 1 || (is.numeric(minimum_cells_in_cluster) && length(minimum_cells_in_cluster) == 1 && minimum_cells_in_cluster > 0 && minimum_cells_in_cluster%%1 == 0))) {
+    stop("`minimum_cells_in_cluster` is not a positive integer.")
+  }
+  if (!is.character(feature_colname)) {
+    stop("`feature_colname` is not a character.")
+  }
+  if (is.null(spe[[feature_colname]])) {
+    stop(paste("No column called", feature_colname, "found in spe object."))
+  }
+  if (!is.logical(plot_image)) {
+    stop("`plot_image` is not a logical (TRUE or FALSE).")
+  }
+
+  # Focus on cell types of interest
+  spe_subset <- spe[ , spe[[feature_colname]] %in% cell_types_of_interest]
+  spe_subset_coords <- SpatialExperiment::spatialCoords(spe_subset)
+
+  db <- dbscan::dbscan(spe_subset_coords, eps = radius, minPts = minimum_cells_in_radius, borderPoints = F)
+  n_clusters <- max(db$cluster)
+  if (n_clusters == 0) {
+    stop("No clusters identified. Consider increasing `radius` and/or decreasing `minimum_cells_in_radius`.")
+  }
+
+  ## Cell types of interest have a 'cluster' value of 0 if they are noise, 1 if they belong to cluster 1, ...
+  ## Check if number of cells in cluster 1, cluster 2, ... is larger than minimum_cells_in_cluster, if they don't, these cells are also assigned a value of 0.
+  for (i in seq_len(n_clusters)) {
+    if (sum(db$cluster == i) < minimum_cells_in_cluster) {
+      db$cluster[db$cluster == i] <- 0
+
+      ## Re-number the clusters
+      db$cluster[db$cluster > i] <- db$cluster[db$cluster > i] - 1
+    }
+  }
+  n_clusters <- max(db$cluster)
+  if (n_clusters == 0) {
+    stop("All clusters identified do not meet the `minimum_cells_in_cluster` threshold. Consider lowering the `minimum_cells_in_cluster` parameter.")
+  }
+
+  ## Convert spe object to data frame
+  df <- data.frame(SpatialExperiment::spatialCoords(spe), SummarizedExperiment::colData(spe))
+
+  df_cell_types_of_interest <- df[df[[feature_colname]] %in% cell_types_of_interest, ]
+  df_other_cell_types <- df[!(df[[feature_colname]] %in% cell_types_of_interest), ]
+
+  df_cell_types_of_interest$dbscan_cluster <- db$cluster
+  df_other_cell_types$dbscan_cluster <- 0
+
+  ## Convert data frame to spe object
+  df <- rbind(df_cell_types_of_interest, df_other_cell_types)
+
+  spe <- SpatialExperiment::SpatialExperiment(
+    assay = matrix(data = NA, nrow = 0, ncol = nrow(df)),
+    colData = df,
+    spatialCoordsNames = c("Cell.X.Position", "Cell.Y.Position", "Cell.Z.Position"),
+    metadata = spe@metadata)
+
+  ## Plot
+  if (plot_image) {
+    df$dbscan_cluster <- ifelse(df$dbscan_cluster == 0, "non_cluster", paste("cluster_", df$dbscan_cluster, sep = ""))
+
+    fig <- plot_ly(df,
+                   type = "scatter3d",
+                   mode = 'markers',
+                   x = ~Cell.X.Position,
+                   y = ~Cell.Y.Position,
+                   z = ~Cell.Z.Position,
+                   color = ~dbscan_cluster,
+                   colors = viridis::viridis(length(unique(df$dbscan_cluster))),
+                   marker = list(size = 2)) %>%
+      layout(scene = list(xaxis = list(title = 'x'),
+                          yaxis = list(title = 'y'),
+                          zaxis = list(title = 'z')))
+
+    methods::show(fig)
+  }
+
+  return(spe)
+}
+
 get_spe_grid_metrics3D <- function(spe,
                                    n_splits,
                                    feature_colname) {
@@ -1895,6 +2428,979 @@ get_spe_grid_metrics3D <- function(spe,
   return(spe)
 }
 
+grid_based_clustering3D <- function(spe,
+                                    cell_types_of_interest,
+                                    n_splits,
+                                    minimum_cells_in_cluster,
+                                    feature_colname,
+                                    plot_image = TRUE) {
+
+  # Other functions needed
+  ### Start from the grid_prism with the maximum cell proportion.
+  ## Look left, right, forward, back, up and down and see if that grid_prism has at least threshold cell proportion value
+  ## If it does, add it to the answer
+  ## Keep doing this until adjacent grid prisms don't have above threshold, or if you hit a boundary, or it has already been removed
+  ## Return a vector containing all the grid prism numbers which COULD be part of the cluster
+  calculate_grid_prism_numbers_in_cluster3D <- function(curr_grid_prism_number,
+                                                        grid_prism_cell_proportions,
+                                                        threshold_cell_proportion,
+                                                        n_splits,
+                                                        answer) {
+
+    ## If answer already has curr_grid_prism_number, go back
+    if (as.character(curr_grid_prism_number) %in% answer) return(answer)
+
+    grid_prism_numbers <- names(grid_prism_cell_proportions)
+
+    ## If curr_grid_prism_number has already been removed from grid_prism_numbers, go back
+    if (!(as.character(curr_grid_prism_number) %in% grid_prism_numbers)) return(answer)
+
+
+    if (grid_prism_cell_proportions[as.character(curr_grid_prism_number)] > threshold_cell_proportion) {
+
+      answer <- c(answer, as.character(curr_grid_prism_number))
+
+      ### CHECK RIGHT, LEFT, FORWARD, BACKWARD, UP, DOWN
+      ## Need to check if going right, left, forward, backward, up or down is possible
+
+      # Right
+      if (curr_grid_prism_number%%n_splits != 0) {
+        answer <- calculate_grid_prism_numbers_in_cluster3D(curr_grid_prism_number + 1,
+                                                            grid_prism_cell_proportions,
+                                                            threshold_cell_proportion,
+                                                            n_splits,
+                                                            answer)
+      }
+
+      # Left
+      if (curr_grid_prism_number%%n_splits != 1) {
+        answer <- calculate_grid_prism_numbers_in_cluster3D(curr_grid_prism_number - 1,
+                                                            grid_prism_cell_proportions,
+                                                            threshold_cell_proportion,
+                                                            n_splits,
+                                                            answer)
+      }
+
+      # Forward
+      if ((curr_grid_prism_number - 1)%%(n_splits^2) < n_splits^2 - n_splits) {
+        answer <- calculate_grid_prism_numbers_in_cluster3D(curr_grid_prism_number + n_splits,
+                                                            grid_prism_cell_proportions,
+                                                            threshold_cell_proportion,
+                                                            n_splits,
+                                                            answer)
+      }
+
+      # Backward
+      if (curr_grid_prism_number%%(n_splits^2) > n_splits) {
+        answer <- calculate_grid_prism_numbers_in_cluster3D(curr_grid_prism_number - n_splits,
+                                                            grid_prism_cell_proportions,
+                                                            threshold_cell_proportion,
+                                                            n_splits,
+                                                            answer)
+      }
+
+      # Up
+      if (curr_grid_prism_number <= n_splits^3 - n_splits^2) {
+        answer <- calculate_grid_prism_numbers_in_cluster3D(curr_grid_prism_number + n_splits^2,
+                                                            grid_prism_cell_proportions,
+                                                            threshold_cell_proportion,
+                                                            n_splits,
+                                                            answer)
+      }
+
+      # Down
+      if (curr_grid_prism_number > n_splits^2) {
+        answer <- calculate_grid_prism_numbers_in_cluster3D(curr_grid_prism_number - n_splits^2,
+                                                            grid_prism_cell_proportions,
+                                                            threshold_cell_proportion,
+                                                            n_splits,
+                                                            answer)
+      }
+    }
+
+    return(answer)
+  }
+
+  # Divide each grid prism into smaller grid prisms, keeping only sub-divisions of each grid prism which satisfy the threshold
+  grid_based_cluster_recursion3D <- function(df,  # Using a df is much faster than using a spe
+                                             cell_types_of_interest,
+                                             threshold_cell_proportion,
+                                             x, y, z, l, w, h,
+                                             feature_colname,
+                                             answer) {
+
+    # Look at cells only in the current grid prism
+    df <- df[df$Cell.X.Position >= x &
+               df$Cell.X.Position < (x + l) &
+               df$Cell.Y.Position >= y &
+               df$Cell.Y.Position < (y + w) &
+               df$Cell.Z.Position >= z &
+               df$Cell.Z.Position < (z + h), ]
+
+    # Get cell types from spe grid prism
+    cell_types <- df[[feature_colname]]
+
+    # Number of cells in prism is getting too small
+    if (length(cell_types) <= 2) return(data.frame())
+
+    # Get total cell proportion for chosen cell_types_of_interest
+    cell_proportion <- mean(cell_types %in% cell_types_of_interest)
+
+    # Keep grid prism if cell proportion is above the threshold cell proportion
+    if (cell_proportion >= threshold_cell_proportion) {
+      return(data.frame(x, y, z, l, w, h))
+    }
+
+    # some cell_types_of_interest still in the grid prism, check sub-grid prisms (8 to check)
+    else if (cell_proportion > 0) {
+      # (0, 0, 0)
+      answer <- rbind(answer, grid_based_cluster_recursion3D(df,
+                                                             cell_types_of_interest,
+                                                             threshold_cell_proportion,
+                                                             x, y, z, l/2, w/2, h/2,
+                                                             feature_colname,
+                                                             data.frame()))
+
+      # (0.5, 0, 0)
+      answer <- rbind(answer, grid_based_cluster_recursion3D(df,
+                                                             cell_types_of_interest,
+                                                             threshold_cell_proportion,
+                                                             x + l/2, y, z, l/2, w/2, h/2,
+                                                             feature_colname,
+                                                             data.frame()))
+
+      # (0, 0.5, 0)
+      answer <- rbind(answer, grid_based_cluster_recursion3D(df,
+                                                             cell_types_of_interest,
+                                                             threshold_cell_proportion,
+                                                             x, y + w/2, z, l/2, w/2, h/2,
+                                                             feature_colname,
+                                                             data.frame()))
+      # (0.5, 0.5, 0)
+      answer <- rbind(answer, grid_based_cluster_recursion3D(df,
+                                                             cell_types_of_interest,
+                                                             threshold_cell_proportion,
+                                                             x + l/2, y + w/2, z, l/2, w/2, h/2,
+                                                             feature_colname,
+                                                             data.frame()))
+
+      # (0, 0, 0.5)
+      answer <- rbind(answer, grid_based_cluster_recursion3D(df,
+                                                             cell_types_of_interest,
+                                                             threshold_cell_proportion,
+                                                             x, y, z + h/2, l/2, w/2, h/2,
+                                                             feature_colname,
+                                                             data.frame()))
+
+      # (0.5, 0, 0.5)
+      answer <- rbind(answer, grid_based_cluster_recursion3D(df,
+                                                             cell_types_of_interest,
+                                                             threshold_cell_proportion,
+                                                             x + l/2, y, z + h/2, l/2, w/2, h/2,
+                                                             feature_colname,
+                                                             data.frame()))
+
+      # (0, 0.5, 0.5)
+      answer <- rbind(answer, grid_based_cluster_recursion3D(df,
+                                                             cell_types_of_interest,
+                                                             threshold_cell_proportion,
+                                                             x, y + w/2, z + h/2, l/2, w/2, h/2,
+                                                             feature_colname,
+                                                             data.frame()))
+      # (0.5, 0.5, 0.5)
+      answer <- rbind(answer, grid_based_cluster_recursion3D(df,
+                                                             cell_types_of_interest,
+                                                             threshold_cell_proportion,
+                                                             x + l/2, y + w/2, z + h/2, l/2, w/2, h/2,
+                                                             feature_colname,
+                                                             data.frame()))
+
+      return(answer)
+    }
+
+    # cell proportion is zero
+    else {
+      return(data.frame())
+    }
+  }
+
+  # Check input parameters
+  if (class(spe) != "SpatialExperiment") {
+    stop("`spe` is not a SpatialExperiment object.")
+  }
+  # Check if there are empty strings or string of only spaces in 'cell_types_of_interest'
+  if (length(spe[[feature_colname]][trimws(spe[[feature_colname]]) == ""]) > 0) {
+    stop("spe cannot contain cell types that are an empty string or a string of only spaces.")
+  }
+  ## Check cell types of interst are found in the spe object
+  unknown_cell_types <- setdiff(cell_types_of_interest, spe[[feature_colname]])
+  if (length(unknown_cell_types) != 0) {
+    stop(paste("The following cell types in cell_types_of_interest are not found in the spe object:\n   ",
+               paste(unknown_cell_types, collapse = ", ")))
+  }
+  if (!(is.integer(n_splits) && length(n_splits) == 1 || (is.numeric(n_splits) && length(n_splits) == 1 && n_splits > 0 && n_splits%%1 == 0))) {
+    stop("`n_splits` is not a positive integer.")
+  }
+  if (!(is.integer(minimum_cells_in_cluster) && length(minimum_cells_in_cluster) == 1 || (is.numeric(minimum_cells_in_cluster) && length(minimum_cells_in_cluster) == 1 && minimum_cells_in_cluster > 0 && minimum_cells_in_cluster%%1 == 0))) {
+    stop("`minimum_cells_in_cluster` is not a positive integer.")
+  }
+  if (!is.character(feature_colname)) {
+    stop("`feature_colname` is not a character.")
+  }
+  if (is.null(spe[[feature_colname]])) {
+    stop(paste("No column called", feature_colname, "found in spe object."))
+  }
+  if (!is.logical(plot_image)) {
+    stop("`plot_image` is not a logical (TRUE or FALSE).")
+  }
+
+  # Add grid metrics to spe
+  spe <- get_spe_grid_metrics3D(spe, n_splits, feature_colname)
+
+  # Get grid_prism_cell_matrix from spe
+  grid_prism_cell_matrix <- spe@metadata$grid_metrics$grid_prism_cell_matrix
+
+  ## Calculate proportions for each grid prism
+  if (length(cell_types_of_interest) == 1) {
+    grid_prism_cell_proportions <- grid_prism_cell_matrix[ , cell_types_of_interest]
+  }
+  else {
+    grid_prism_cell_proportions <- rowSums(grid_prism_cell_matrix[ , cell_types_of_interest])
+  }
+  grid_prism_cell_proportions <- grid_prism_cell_proportions / rowSums(grid_prism_cell_matrix[ , unique(spe[[feature_colname]])])
+  n_grid_prisms <- n_splits^3
+  names(grid_prism_cell_proportions) <- seq(n_grid_prisms)
+
+
+  ## Create template for final result
+  result <- list()
+  n_clusters <- 1
+
+  ## Get dimensions of the window
+  spe_coords <- data.frame(SpatialExperiment::spatialCoords(spe))
+
+  min_x <- min(spe_coords$Cell.X.Position)
+  min_y <- min(spe_coords$Cell.Y.Position)
+  min_z <- min(spe_coords$Cell.Z.Position)
+
+  max_x <- max(spe_coords$Cell.X.Position)
+  max_y <- max(spe_coords$Cell.Y.Position)
+  max_z <- max(spe_coords$Cell.Z.Position)
+
+  length <- round(max_x - min_x)
+  width  <- round(max_y - min_y)
+  height <- round(max_z - min_z)
+
+  ## Get distance of row, col and lay
+  d_row <- length / n_splits
+  d_col <- width / n_splits
+  d_lay <- height / n_splits
+
+
+  ### CLUSTER DETECTION RECURSIVE ALGORITHM LOOP ###
+
+  # First, remove all 0s and NANs from grid_prism_cell_proportions
+  grid_prism_cell_proportions <- grid_prism_cell_proportions[grid_prism_cell_proportions != 0 & !is.nan(grid_prism_cell_proportions)]
+
+  while (length(grid_prism_cell_proportions) != 0) {
+    # Get the maximum cell proportion and its corresponding grid prism number
+    maximum_cell_proportion <- max(grid_prism_cell_proportions)
+    maximum_cell_proportion_prism_number <- as.numeric(names(which.max(grid_prism_cell_proportions)))
+
+    # Break out the loop if maximum cell proportion is less than 0.5
+    if (maximum_cell_proportion < 0.5) break
+
+    # Else, find all the grid prisms adjacent to the maximum cell proportion grid prism.
+    # These are potentially apart of the cluster
+    # Adjacent grid prisms must have cell proportion > 0.25 * max cell proportion
+    grid_prisms_in_cluster <- calculate_grid_prism_numbers_in_cluster3D(maximum_cell_proportion_prism_number,
+                                                                        grid_prism_cell_proportions,
+                                                                        0.25 * maximum_cell_proportion,
+                                                                        n_splits,
+                                                                        c())
+
+    # Perform the recursive algorithm on each grid prism potentially apart of the cluster to get a more precise shape of each cluster
+    # Create data frame with spatial coords and cell types as columns. Use this as input
+    result[[n_clusters]] <- data.frame()
+    df <- spe_coords
+    df[[feature_colname]] <- spe[[feature_colname]]
+    for (grid_prism in as.numeric(grid_prisms_in_cluster)) {
+      result[[n_clusters]] <- rbind(result[[n_clusters]],
+                                    grid_based_cluster_recursion3D(df,
+                                                                   cell_types_of_interest,
+                                                                   0.75 * maximum_cell_proportion,
+                                                                   ((grid_prism - 1) %% n_splits) * d_row + round(min_x),
+                                                                   (floor(((grid_prism - 1) %% n_splits^2) / n_splits)) * d_col + round(min_y),
+                                                                   (floor((grid_prism - 1) / n_splits^2)) * d_lay + round(min_z),
+                                                                   d_row, d_col, d_lay,
+                                                                   feature_colname,
+                                                                   data.frame()))
+
+
+    }
+    # If we recursively divide and we don't get sub-rectangular prisms to keep, handle this case separately
+    # I.e. if result[[n_clusters]] remained an empty data frame, and nothing was rbind to it
+    if (length(result[[n_clusters]]) != 0) {
+      colnames(result[[n_clusters]]) <- c("x", "y", "z", "l", "w", "h")
+    }
+    else {
+      result[[n_clusters]] <- NULL
+    }
+
+    n_clusters <- n_clusters + 1
+
+    # Remove grid prisms which have just been examined
+    grid_prism_cell_proportions <- grid_prism_cell_proportions[setdiff((names(grid_prism_cell_proportions)),
+                                                                       grid_prisms_in_cluster)]
+
+  }
+  # Name each grid_based cluster
+  names(result) <- paste("cluster", seq_len(length(result)), sep = "_")
+
+  ## Add grid_based_cluster column to spe, indicating which cluster each cell belongs to
+  spe$grid_based_cluster <- 0
+  cluster_number <- 1
+
+  for (i in seq_len(length(result))) {
+    cluster_info <- result[[paste("cluster", i, sep = "_")]]
+    for (j in seq(nrow(cluster_info))) {
+      x <- cluster_info$x[j]
+      y <- cluster_info$y[j]
+      z <- cluster_info$z[j]
+      l <- cluster_info$l[j]
+      w <- cluster_info$w[j]
+      h <- cluster_info$h[j]
+
+      spe$grid_based_cluster <- ifelse(spe_coords$Cell.X.Position >= x &
+                                         spe_coords$Cell.X.Position < (x + l) &
+                                         spe_coords$Cell.Y.Position >= y &
+                                         spe_coords$Cell.Y.Position < (y + w) &
+                                         spe_coords$Cell.Z.Position >= z &
+                                         spe_coords$Cell.Z.Position < (z + h) &
+                                         spe[[feature_colname]] %in% cell_types_of_interest,
+                                       cluster_number,
+                                       spe$grid_based_cluster)
+
+    }
+    # Check if current cluster surpasses the minimum_cells_in_cluster threshold
+    if (sum(spe$grid_based_cluster == cluster_number) < minimum_cells_in_cluster) {
+      spe$grid_based_cluster[spe$grid_based_cluster == cluster_number] <- 0
+      result[[paste("cluster", i, sep = "_")]] <- NULL
+
+    }
+    else {
+      cluster_number <- cluster_number + 1
+    }
+  }
+
+  n_clusters <- max(spe$grid_based_cluster)
+  if (n_clusters == 0) {
+    stop("All clusters identified do not meet the `minimum_cells_in_cluster` threshold. Consider lowering the `minimum_cells_in_cluster` parameter.")
+  }
+
+  # re-name each grid_based cluster
+  names(result) <- paste("cluster", seq_len(length(result)), sep = "_")
+
+  # Add grid_clustering result to spe metadata
+  spe@metadata[["grid_prisms"]] <- result
+
+  ## Plot
+  if (plot_image) {
+    fig <- plot_grid_based_clusters3D(spe, feature_colname = feature_colname)
+    methods::show(fig)
+  }
+
+  return(spe)
+}
+
+plot_alpha_hull_clusters3D <- function(spe_with_alpha_hull,
+                                       plot_cell_types = NULL,
+                                       plot_colours = NULL,
+                                       feature_colname) {
+
+  # Check input parameters
+  if (class(spe_with_alpha_hull) != "SpatialExperiment") {
+    stop("`spe_with_alpha_hull` is not a SpatialExperiment object.")
+  }
+  if (!is.character(feature_colname)) {
+    stop("`feature_colname` is not a character.")
+  }
+  if (is.null(spe_with_alpha_hull[[feature_colname]])) {
+    stop(paste("No column called", feature_colname, "found in spe object."))
+  }
+
+  ## If no cell types chosen, use all cell types found in data frame
+  if (is.null(plot_cell_types)) plot_cell_types <- unique(spe_with_alpha_hull[[feature_colname]])
+
+  ## If cell types have been chosen, check they are found in the spe object
+  unknown_cell_types <- setdiff(plot_cell_types, spe_with_alpha_hull[[feature_colname]])
+  if (length(unknown_cell_types) != 0) {
+    stop(paste("The following plot_cell_types are not found in the spe object:\n   ",
+               paste(unknown_cell_types, collapse = ", ")))
+  }
+
+  ## If no colours inputted, use viridis palette
+  if (is.null(plot_colours)) {
+    plot_colours <- viridis::viridis(length(plot_cell_types))
+  }
+
+  ## User inputs mismatching cell types and colours
+  if (length(plot_cell_types) != length(plot_colours)) {
+    stop("Length of plot_cell_types is not equal to length of plot_colours")
+  }
+
+  ## Convert spe object to data frame
+  df <- data.frame(SpatialExperiment::spatialCoords(spe_with_alpha_hull), "Cell.Type" = spe_with_alpha_hull[[feature_colname]])
+
+  ## Factor for feature column
+  df[["Cell.Type"]] <- factor(df[, "Cell.Type"],
+                              levels = plot_cell_types)
+
+  ## Add points to fig
+  fig <- plot_ly() %>%
+    add_trace(
+      data = df,
+      type = "scatter3d",
+      mode = 'markers',
+      x = ~Cell.X.Position,
+      y = ~Cell.Y.Position,
+      z = ~Cell.Z.Position,
+      marker = list(size = 2),
+      color = ~Cell.Type,
+      colors = plot_colours
+    ) %>%
+    layout(scene = list(xaxis = list(title = 'x'),
+                        yaxis = list(title = 'y'),
+                        zaxis = list(title = 'z')))
+
+
+  ## Get alpha hull numbers (ignoring 0)
+  alpha_hull_clusters <- spe_with_alpha_hull$alpha_hull_cluster[spe_with_alpha_hull$alpha_hull_cluster != 0]
+
+  # Get number of alpha hulls
+  n_alpha_hulls <- length(unique(alpha_hull_clusters))
+
+  vertices <- spe_with_alpha_hull@metadata$alpha_hull$vertices
+  faces <- data.frame(spe_with_alpha_hull@metadata$alpha_hull$faces)
+  alpha_hull_colours <- rainbow(n_alpha_hulls)
+
+  ## Add alpha hulls to fig, one by one
+  for (i in seq(n_alpha_hulls)) {
+    faces_temp <- faces[faces[ , 1] %in% which(alpha_hull_clusters == i) , ]
+
+    ## Ignore the weird cases where some cells represent clusters, but no faces are associated with them??
+    if (nrow(faces_temp) == 0) next
+
+    opacity_level <- 0.20
+
+    fig <- fig %>%
+      add_trace(
+        type = 'mesh3d',
+        x = vertices[, 1],
+        y = vertices[, 2],
+        z = vertices[, 3],
+        i = faces_temp[, 1] - 1,
+        j = faces_temp[, 2] - 1,
+        k = faces_temp[, 3] - 1,
+        opacity = opacity_level,
+        facecolor = rep(alpha_hull_colours[i], nrow(faces_temp))
+      )
+  }
+
+  return(fig)
+}
+
+plot_cells_in_neighbourhood_gradient3D <- function(cells_in_neighbourhood_gradient_df,
+                                                   reference_cell_type = NULL) {
+
+  # Re-format input data frame
+  plot_result <- reshape2::melt(cells_in_neighbourhood_gradient_df, id.vars = c("radius"))
+  fig <- ggplot(plot_result, aes(radius, value, color = variable)) +
+    geom_point() +
+    geom_line() +
+    labs(title = "Average cells in neighbourhood gradient", x = "Radius", y = "Cell proportion", color = "Cell type") +
+    theme_bw() +
+    ylim(0, 1)
+
+  # Add reference cell type label
+  if (!is.null(reference_cell_type)) {
+    fig <- fig + labs(subtitle = paste("Reference: ", reference_cell_type, sep = ""))
+  }
+
+  return(fig)
+}
+
+plot_cells3D <- function(spe,
+                         plot_cell_types = NULL,
+                         plot_colours = NULL,
+                         feature_colname) {
+
+  # Check input parameters
+  if (class(spe) != "SpatialExperiment") {
+    stop("`spe` is not a SpatialExperiment object.")
+  }
+  if (!is.null(plot_cell_types) && !is.character(plot_cell_types)) {
+    stop("`plot_cell_types` is not a character vector or NULL.")
+  }
+  if (!is.null(plot_colours) && !is.character(plot_colours)) {
+    stop("`plot_colours` is not a character vector or NULL.")
+  }
+  if (is.character(plot_colours)) {
+    non_colours <- plot_colours[which(!(sapply(plot_colours, function(X) {
+      tryCatch(is.matrix(col2rgb(X)),
+               error = function(e) FALSE)
+    })))]
+    if (length(non_colours) > 0) {
+      stop(paste("The following plot_colours are not colours:\n   ",
+                 paste(non_colours, collapse = ", ")))
+    }
+  }
+  if (!is.character(feature_colname)) {
+    stop("`feature_colname` is not a character.")
+  }
+  if (is.null(spe[[feature_colname]])) {
+    stop(paste(feature_colname, "is not a valid column in your spe object."))
+  }
+
+  ## Convert spe object to data frame
+  df <- data.frame(SpatialExperiment::spatialCoords(spe), "Cell.Type" = spe[[feature_colname]])
+
+  ## If no cell types chosen, use all cell types found in data frame
+  if (is.null(plot_cell_types)) {
+    warning("plot_cell_types not specified, all cell types found in the spe object will be used.")
+    plot_cell_types <- unique(df[["Cell.Type"]])
+  }
+  ## If no colours inputted, use viridis (D) palette
+  if (is.null(plot_colours)) {
+    warning("plot_colours not specified, viridis (D) palette will be used.")
+    plot_colours <- viridis::viridis(n = length(plot_cell_types), option = "D")
+  }
+  ## User inputs mismatching cell types and colours
+  if (length(plot_cell_types) != length(plot_colours)) {
+    stop("Length of plot_cell_types is not equal to length of plot_colours")
+  }
+
+  ## If cell types have been chosen, check they are found in the spe object
+  spe_cell_types <- unique(spe[[feature_colname]])
+  unknown_cell_types <- setdiff(plot_cell_types, spe_cell_types)
+
+  if (length(unknown_cell_types) == length(plot_cell_types)) {
+    stop("None of the plot_cell_types are found in the spe object")
+  }
+
+  if (length(unknown_cell_types) != 0) {
+    warning(paste("The following plot_cell_types are not found in the spe object:\n   ",
+                  paste(unknown_cell_types, collapse = ", ")))
+    plot_colours <- plot_colours[which(plot_cell_types %in% spe_cell_types)]
+    plot_cell_types <- intersect(plot_cell_types, spe_cell_types)
+  }
+
+  ## Factor for feature column
+  df[, "Cell.Type"] <- factor(df[, "Cell.Type"],
+                              levels = plot_cell_types)
+
+  ## Plot
+  fig <- plotly::plot_ly(df,
+                         type = "scatter3d",
+                         mode = 'markers',
+                         x = ~Cell.X.Position,
+                         y = ~Cell.Y.Position,
+                         z = ~Cell.Z.Position,
+                         color = ~Cell.Type,
+                         colors = plot_colours,
+                         marker = list(size = 2))
+
+  fig <- plotly::layout(fig, scene = list(xaxis = list(title = 'x', showgrid = T, showaxeslabels = F, showticklabels = T, gridwidth = 5,
+                                                       titlefont = list(size = 20), tickfont = list(size = 15)),
+                                          yaxis = list(title = 'y', showgrid = T, showaxeslabels = F, showticklabels = T, gridwidth = 5,
+                                                       titlefont = list(size = 20), tickfont = list(size = 15)),
+                                          zaxis = list(title = 'z', showgrid = T, showaxeslabels = F, showticklabels = T, gridwidth = 5,
+                                                       titlefont = list(size = 20), tickfont = list(size = 15))))
+
+  return(fig)
+}
+
+plot_co_occurrence_gradient3D <- function(co_occurrence_gradient_df) {
+
+  # Get target cell types
+  target_cell_types <- colnames(co_occurrence_gradient_df)
+  target_cell_types <- target_cell_types[!target_cell_types %in% c("reference", "radius")]
+
+  # Add expected co-occurrence column (expected value is 1)
+  co_occurrence_gradient_df$expected <- 1
+
+  # Re-format input data frame
+  plot_result <- reshape2::melt(co_occurrence_gradient_df, "radius", c(target_cell_types, "expected"))
+
+  # Plot
+  fig <- ggplot(plot_result, aes(x = radius, y = value, color = variable)) +
+    geom_line() +
+    labs(title = "Co-occurrence gradient", x = "Radius", y = "Co-occurrence value") +
+    scale_colour_discrete(name = "") +
+    theme_bw()
+
+  return(fig)
+}
+
+plot_cross_G_gradient3D <- function(cross_G_gradient_df,
+                                    reference_cell_type = NULL,
+                                    target_cell_type = NULL) {
+
+  # Re-format input data frame
+  plot_result <- reshape2::melt(cross_G_gradient_df, "radius", c("observed_cross_G", "expected_cross_G"))
+
+  # Plot
+  fig <- ggplot(plot_result, aes(x = radius, y = value, color = variable)) +
+    geom_line() +
+    labs(title = "Cross G-function gradient", x = "Radius", y = "Cross G-function value") +
+    scale_colour_discrete(name = "", labels = c("Observed cross G", "Expected CSR cross G")) +
+    theme_bw()
+
+  # Add reference cell type and target cell type labels
+  if (!is.null(reference_cell_type) && !is.null(target_cell_type)) {
+    fig <- fig + labs(subtitle = paste("Reference: ", reference_cell_type, ", Target: ", target_cell_type, sep = ""))
+  }
+
+  return(fig)
+}
+
+plot_cross_K_gradient3D <- function(cross_K_gradient_df) {
+
+  # Get target cell types
+  target_cell_types <- colnames(cross_K_gradient_df)[!colnames(cross_K_gradient_df) %in% c("reference", "expected", "radius")]
+
+  # Re-format input data frame
+  plot_result <- reshape2::melt(cross_K_gradient_df, "radius", c(target_cell_types, "expected"))
+
+  # Plot
+  fig <- ggplot(plot_result, aes(x = radius, y = value, color = variable)) +
+    geom_line() +
+    labs(title = "Cross K-function gradient", x = "Radius", y = "Cross K-function value") +
+    scale_colour_discrete(name = "") +
+    theme_bw()
+
+  return(fig)
+}
+
+plot_cross_L_gradient3D <- function(cross_L_gradient_df) {
+
+  # Get target cell types
+  target_cell_types <- colnames(cross_L_gradient_df)[!colnames(cross_L_gradient_df) %in% c("reference", "expected", "radius")]
+
+  # Re-format input data frame
+  plot_result <- reshape2::melt(cross_L_gradient_df, "radius", c(target_cell_types, "expected"))
+
+  # Plot
+  fig <- ggplot(plot_result, aes(x = radius, y = value, color = variable)) +
+    geom_line() +
+    labs(title = "Cross L-function gradient", x = "Radius", y = "Cross L-function value") +
+    scale_colour_discrete(name = "") +
+    theme_bw()
+
+  return(fig)
+}
+
+plot_distances_between_cell_types_violin3D <- function(distances_df,
+                                                       scales = "free_x") {
+
+  # Setting these variables to NULL as otherwise get "no visible binding for global variable" in R check
+  pair <- distance <- NULL
+
+  # Plot
+  fig <- ggplot(distances_df, aes(x = pair, y = distance)) +
+    geom_violin() +
+    facet_wrap(~pair, scales = scales, strip.position = "bottom") +
+    theme_bw() +
+    theme(axis.text.x = element_blank(), axis.ticks.x = element_blank(), plot.title = element_text(hjust = 0.5)) +
+    labs(title="Cell distances", x = "Reference/Target pair", y = "Distance") +
+    stat_summary(fun.data = "mean_sdl", fun.args = list(mult= 1), colour = "red")
+
+  message("Plots show mean ± sd")
+
+  return(fig)
+}
+
+plot_fast_co_occurrence_gradient3D <- function(fast_co_occurrence_gradient_df) {
+
+  # Get target cell types
+  target_cell_types <- colnames(fast_co_occurrence_gradient_df)
+  target_cell_types <- target_cell_types[!target_cell_types %in% c("reference", "radius")]
+
+  # Add expected co-occurrence column (expected value is 1)
+  fast_co_occurrence_gradient_df$expected <- 1
+
+  # Re-format input data frame
+  plot_result <- reshape2::melt(fast_co_occurrence_gradient_df, "radius", c(target_cell_types, "expected"))
+
+  # Plot
+  fig <- ggplot(plot_result, aes(x = radius, y = value, color = variable)) +
+    geom_line() +
+    labs(title = "Fast co-occurrence gradient", x = "Radius", y = "Fast co-occurrence value") +
+    scale_colour_discrete(name = "") +
+    theme_bw()
+
+  return(fig)
+}
+
+plot_grid_based_clusters3D <- function(spe_with_grid,
+                                       plot_cell_types = NULL,
+                                       plot_colours = NULL,
+                                       feature_colname) {
+
+  # Check input parameters
+  if (class(spe_with_grid) != "SpatialExperiment") {
+    stop("`spe_with_grid` is not a SpatialExperiment object.")
+  }
+  if (!is.character(feature_colname)) {
+    stop("`feature_colname` is not a character.")
+  }
+  if (is.null(spe_with_grid[[feature_colname]])) {
+    stop(paste("No column called", feature_colname, "found in spe object."))
+  }
+
+  ## If no cell types chosen, use all cell types found in data frame
+  if (is.null(plot_cell_types)) plot_cell_types <- unique(spe_with_grid[[feature_colname]])
+
+  ## If cell types have been chosen, check they are found in the spe object
+  unknown_cell_types <- setdiff(plot_cell_types, spe_with_grid[[feature_colname]])
+  if (length(unknown_cell_types) != 0) {
+    stop(paste("The following plot_cell_types are not found in the spe object:\n   ",
+               paste(unknown_cell_types, collapse = ", ")))
+  }
+
+  ## If no colours inputted, use viridis palette
+  if (is.null(plot_colours)) plot_colours <- viridis::viridis(length(plot_cell_types))
+
+  ## User inputs mismatching cell types and colours
+  if (length(plot_cell_types) != length(plot_colours)) stop("Length of plot_cell_types is not equal to length of plot_colours")
+
+  ## Convert spe object to data frame
+  df <- data.frame(SpatialExperiment::spatialCoords(spe_with_grid), SummarizedExperiment::colData(spe_with_grid))
+
+  ## Factor for feature column
+  df[[feature_colname]] <- factor(df[[feature_colname]], levels = plot_cell_types)
+
+  ## Add points to fig
+  fig <- plot_ly() %>%
+    add_trace(
+      data = df,
+      type = "scatter3d",
+      mode = 'markers',
+      x = ~Cell.X.Position,
+      y = ~Cell.Y.Position,
+      z = ~Cell.Z.Position,
+      marker = list(size = 2),
+      color = ~.data[[feature_colname]],
+      colors = plot_colours
+    ) %>%
+    layout(scene = list(xaxis = list(title = 'x'),
+                        yaxis = list(title = 'y'),
+                        zaxis = list(title = 'z')))
+
+  # Get number of grid-based clusters
+  n_grid_based_clusters <- length(spe_with_grid@metadata[["grid_prisms"]])
+
+  faces <- data.frame(edge1 = c(1, 1, 1, 1, 1, 1, 8, 8, 8, 8, 8, 8),
+                      edge2 = c(2, 5, 2, 3, 3, 5, 6, 4 ,7, 6, 7, 4),
+                      edge3 = c(6, 6, 4, 4, 7, 7, 2, 2, 5, 5, 3, 3))
+  grid_based_colours <- rainbow(n_grid_based_clusters)
+
+  ## Add grid-based clusters to fig, one by one
+  for (i in seq(n_grid_based_clusters)) {
+
+    grid_based_cluster <- spe_with_grid@metadata[["grid_prisms"]][[i]]
+
+    for (j in seq(nrow(grid_based_cluster))) {
+
+      x <- grid_based_cluster$x[j]
+      y <- grid_based_cluster$y[j]
+      z <- grid_based_cluster$z[j]
+      l <- grid_based_cluster$l[j]
+      w <- grid_based_cluster$w[j]
+      h <- grid_based_cluster$h[j]
+      vertices <- data.frame(x = c(x, x + l, x, x + l, x, x + l, x, x + l),
+                             y = c(y, y, y + w, y + w, y, y, y + w, y + w),
+                             z = c(z, z, z, z, z + h, z + h, z + h, z + h))
+
+      fig <- fig %>%
+        add_trace(
+          type = 'mesh3d',
+          x = vertices[, 1],
+          y = vertices[, 2],
+          z = vertices[, 3],
+          i = faces[, 1] - 1,
+          j = faces[, 2] - 1,
+          k = faces[, 3] - 1,
+          opacity = 0.2,
+          facecolor = rep(grid_based_colours[i], 12) # Always 12 faces per grid prism
+        )
+    }
+  }
+
+  return(fig)
+}
+
+plot_grid_metrics_continuous3D <- function(grid_metrics,
+                                           metric_colname) {
+
+  ## Check input parameters
+  if (!(is.character(metric_colname) && metric_colname %in% c("proportion", "entropy"))) {
+    stop("`metric_colname` is not 'proportion' or 'entropy'.")
+  }
+  if (is.null(grid_metrics[[metric_colname]])) {
+    stop("`metric_colname` is not a column in `grid_metrics`.")
+  }
+
+  ## Color of each dot is related to its proportion/entropy
+  pal <- grDevices::colorRampPalette(hcl.colors(n = 5, palette = "Red-Blue", rev = TRUE))
+
+  ## Add size column and for NA proportion/entropy values, make the size small
+  grid_metrics$size <- ifelse(is.na(grid_metrics[[metric_colname]]), 3, 10)
+
+  # Plot
+  fig <- plot_ly(grid_metrics,
+                 type = "scatter3d",
+                 mode = 'markers',
+                 x = ~x_coord,
+                 y = ~y_coord,
+                 z = ~z_coord,
+                 color = as.formula(paste0('~', metric_colname)),
+                 colors = pal(nrow(grid_metrics)),
+                 marker = list(size = ~size),
+                 symbol = 1,
+                 symbols = "square")
+
+  fig <- fig %>% layout(scene = list(xaxis = list(title = 'x'),
+                                     yaxis = list(title = 'y'),
+                                     zaxis = list(title = 'z')))
+
+  return(fig)
+}
+
+plot_grid_metrics_discrete3D <- function(grid_metrics,
+                                         metric_colname) {
+
+  ## Check input parameters
+  if (!(is.character(metric_colname) && metric_colname %in% c("proportion", "entropy"))) {
+    stop("`metric_colname` is not 'proportion' or 'entropy'.")
+  }
+  if (is.null(grid_metrics[[metric_colname]])) {
+    stop("`metric_colname` is not a column in `grid_metrics`.")
+  }
+
+  ## Define low, medium and high categories
+  # Low: between 0 and 1/3
+  # Medium: between 1/3 and 2/3
+  # High: between 2/3 and 1
+
+  grid_metrics$rank <- ifelse(is.na(grid_metrics[[metric_colname]]), "na",
+                              ifelse(grid_metrics[[metric_colname]] < 1/3, "low",
+                                     ifelse(grid_metrics[[metric_colname]] < 2/3, "medium", "high")))
+  grid_metrics$rank <- factor(grid_metrics$rank, c("low", "medium", "high", "na"))
+
+  # Plot
+  fig <- plot_ly(grid_metrics,
+                 type = "scatter3d",
+                 mode = 'markers',
+                 x = ~x_coord,
+                 y = ~y_coord,
+                 z = ~z_coord,
+                 color = ~rank,
+                 colors = c("#AEB6E5", "#BC6EB9", "#A93154", "gray"),
+                 symbol = 1,
+                 symbols = "square",
+                 marker = list(size = 4))
+
+  fig <- fig %>% layout(scene = list(xaxis = list(title = 'x'),
+                                     yaxis = list(title = 'y'),
+                                     zaxis = list(title = 'z')))
+  return(fig)
+}
+
+plot_mixing_scores_gradient3D <- function(mixing_scores_gradient_df,
+                                          metric = "MS") {
+
+  # Check input
+  if (!metric %in% c("MS", "NMS")) {
+    stop("'metric' should be 'MS' or 'NMS', for mixing score and normalised mixing score respectively.")
+  }
+
+  # NMS chosen
+  if (metric == "NMS") {
+    plot_result <- mixing_scores_gradient_df
+    plot_result$expected_normalised_mixing_score <- 1
+    plot_result <- reshape2::melt(plot_result, "radius", c("normalised_mixing_score", "expected_normalised_mixing_score"))
+
+    fig <- ggplot(plot_result, aes(x = radius, y = value, color = variable)) +
+      geom_line() +
+      labs(title = "Normalised mixing score (NMS) gradient",
+           subtitle = paste("Reference: ", mixing_scores_gradient_df$ref_cell_type[1], ", Target: ", mixing_scores_gradient_df$tar_cell_type[1], sep = ""),
+           x = "Radius", y = "NMS") +
+      scale_colour_discrete(name = "", labels = c("Observed NMS", "Expected CSR NMS")) +
+      theme_bw()
+  }
+  # MS chosen
+  else if (metric == "MS") {
+    plot_result <- mixing_scores_gradient_df
+    n_tar_cells <- plot_result$n_tar_cells[1]
+    n_ref_cells <- plot_result$n_ref_cells[1]
+    plot_result$expected_mixing_score <- n_tar_cells * n_ref_cells / ((n_ref_cells - 1) * n_ref_cells / 2)
+    plot_result <- reshape2::melt(plot_result, "radius", c("mixing_score", "expected_mixing_score"))
+
+    fig <- ggplot(plot_result, aes(x = radius, y = value, color = variable)) +
+      geom_line() +
+      labs(title = "Mixing score (MS) gradient",
+           subtitle = paste("Reference: ", mixing_scores_gradient_df$ref_cell_type[1], ", Target: ", mixing_scores_gradient_df$tar_cell_type[1], sep = ""),
+           x = "Radius", y = "MS") +
+      scale_colour_discrete(name = "", labels = c("Observed MS", "Expected CSR MS  ")) +
+      theme_bw()
+  }
+  return(fig)
+}
+
+plot_neighbourhood_counts_gradient3D <- function(neighbourhood_counts_gradient_df,
+                                                 reference_cell_type = NULL) {
+
+  # Re-format input data frame
+  plot_result <- reshape2::melt(neighbourhood_counts_gradient_df, "radius")
+
+  # Plot
+  fig <- ggplot(plot_result, aes(radius, value, color = variable)) +
+    geom_line() +
+    labs(title = "Average neighbourhood counts gradient", x = "Radius", y = "Average neighbourhood counts") +
+    scale_colour_discrete(name = "Cell type") +
+    theme_bw()
+
+  # Add reference cell type label
+  if (!is.null(reference_cell_type)) {
+    fig <- fig + labs(subtitle = paste("Reference: ", reference_cell_type, sep = ""))
+  }
+
+  return(fig)
+}
+
+plot_neighbourhood_entropy_gradient3D <- function(neighbourhood_entropy_gradient_df,
+                                                  reference_cell_type = NULL) {
+
+  # Re-format input data frame
+  plot_result <- reshape2::melt(neighbourhood_entropy_gradient_df, id.vars = c("radius"))
+
+  # Plot
+  fig <- ggplot(plot_result, aes(radius, value, color = variable)) +
+    geom_point() +
+    geom_line() +
+    labs(title = "Neighbourhood entropy gradient", x = "Radius", y = "Neighbourhood entropy", color = "Cell type") +
+    theme_bw() +
+    ylim(0, 1)
+
+  # Add reference cell type label
+  if (!is.null(reference_cell_type)) {
+    fig <- fig + labs(subtitle = paste("Reference: ", reference_cell_type, ", Target: ", paste(colnames(neighbourhood_entropy_gradient_df)[seq(ncol(neighbourhood_entropy_gradient_df) - 1)], collapse = ", "), sep = ""))
+  }
+
+  return(fig)
+}
+
 summarise_distances_between_cell_types3D <- function(distances_df) {
 
   # Just in case?
@@ -1928,5 +3434,28 @@ summarise_distances_between_cell_types3D <- function(distances_df) {
   }
 
   return(distances_df_summarised)
+}
+
+summarise_neighbourhood_metric3D <- function(neighbourhood_metric_df) {
+
+  ## Target cell types will be all the columns except the first column
+  target_cell_types <- colnames(neighbourhood_metric_df)[c(-1)]
+
+  ## Set up data frame for summarised_results list
+  df <- data.frame(row.names = c("mean", "min", "max", "median", "st_dev"))
+
+  for (target_cell_type in target_cell_types) {
+
+    ## Get statistical measures for each target cell type
+    target_cell_type_values <- neighbourhood_metric_df[[target_cell_type]]
+    df[[target_cell_type]] <- c(mean(target_cell_type_values),
+                                min(target_cell_type_values),
+                                max(target_cell_type_values),
+                                median(target_cell_type_values),
+                                sd(target_cell_type_values))
+
+  }
+
+  return(data.frame(t(df)))
 }
 
