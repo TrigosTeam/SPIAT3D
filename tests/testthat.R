@@ -9,5 +9,4 @@
 library(testthat)
 library(SPIAT3D)
 
-devtools::test()
 test_check("SPIAT3D")
