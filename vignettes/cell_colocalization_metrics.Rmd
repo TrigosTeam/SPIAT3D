@@ -412,3 +412,10 @@ gradient_cc_output <- calculate_all_gradient_cc_metrics3D(
 )
 ```
 
+# Session information
+The following information describes the R environment used to
+generate this vignette.
+
+```{r session-info}
+sessionInfo()
+```

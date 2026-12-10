@@ -1,14 +1,18 @@
 Package: SPIAT3D
 Title: Spatial image analysis of tissues in 3D
 Version: 0.1.0
-Authors@R: 
-    person("David", "Le", , "david.le@petermac.org", role = c("aut", "cre"),
-           comment = c(ORCID = "0009-0008-1215-4230"))
+Authors@R: c(person("David", "Le", email="david.le@petermac.org", 
+    role=c("aut", "cre"), comment = c(ORCID = "0009-0008-1215-4230")),
+    person("NHMRC Ideas Grant", role = "fnd", comment = c(grant = "2020149")),
+    person("L'Oréal-UNESCO For Women in Science", role = "fnd"),
+    person("Prostate Cancer Foundation TACTICAL Award", role = "fnd"),
+    person("National Computational Merit Allocation Scheme", role = "fnd"))
 Description: SPIAT-3D has a diverse range of spatial metrics which use the 
               x, y, z and cell type identity of each cell to analyse 3D spatial 
               tissue data. Includes 3D cell colocalization metrics, spatial 
               heterogeneity metrics and clustering algorithms.
 License: MIT + file LICENSE
+biocViews: Software, Technology, Spatial, Clustering
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Imports:
@@ -41,6 +45,6 @@ Suggests:
 Config/testthat/edition: 3
 VignetteBuilder: knitr
 Depends: 
-    R (>= 3.5)
-LazyData: true
+    R (>= 4.6.0)
 Config/roxygen2/version: 8.1.0
+BugReports: https://github.com/TrigosTeam/SPIAT3D/issues

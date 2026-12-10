@@ -109,6 +109,10 @@ AMD <- distances_summary$mean[distances_summary$pair == "Tumour/Immune"]
 print(AMD)
 ```
 
+# Session information
+The following information describes the R environment used to
+generate this vignette.
 
-
-
+```{r session-info}
+sessionInfo()
+```

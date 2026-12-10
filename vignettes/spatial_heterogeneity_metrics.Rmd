@@ -188,3 +188,10 @@ spatial_autocorrelation <- calculate_spatial_autocorrelation3D(
 print(spatial_autocorrelation)
 ```
 
+# Session information
+The following information describes the R environment used to
+generate this vignette.
+
+```{r session-info}
+sessionInfo()
+```

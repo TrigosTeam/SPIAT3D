@@ -138,3 +138,10 @@ colnames(SummarizedExperiment::colData(spe)) <- c("Cell.Type", "sample_id")
 print(colnames(SummarizedExperiment::colData(spe)))
 ```
 
+# Session information
+The following information describes the R environment used to
+generate this vignette.
+
+```{r session-info}
+sessionInfo()
+```

@@ -291,3 +291,11 @@ volume_of_grid_based_clusters <- calculate_volume_of_clusters3D(
 )
 print(volume_of_grid_based_clusters)
 ```
+
+# Session information
+The following information describes the R environment used to
+generate this vignette.
+
+```{r session-info}
+sessionInfo()
+```
