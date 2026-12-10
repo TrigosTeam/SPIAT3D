@@ -12,6 +12,7 @@ License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Imports:
+    alphashape3dlite,
     apcluster,
     cowplot,
     dbscan,
@@ -29,12 +30,12 @@ Imports:
     SummarizedExperiment,
     utils,
     viridis
+Remotes:
+    davele23/alphashape3d-lite
 URL: https://github.com/TrigosTeam/SPIAT3D, https://trigosteam.github.io/SPIAT3D/
 Suggests: 
-    alphashape3d,
     knitr,
     pkgdown,
-    rgl,
     rmarkdown,
     testthat (>= 3.0.0)
 Config/testthat/edition: 3

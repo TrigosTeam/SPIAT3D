@@ -64,14 +64,6 @@ larger and less curved clusters.
 ```{r}
 # Alpha hull clustering
 
-# Alpha hull clustering depends on alphashape3d package, which depends on rgl
-# package, and you might need to run this code, as newer mac versions don't
-# support rgl.
-if (Sys.info()[["sysname"]] == "Darwin") {
-  options(rgl.useNULL = TRUE)
-  options(rgl.printRglwidget = TRUE)
-}
-
 # Note that the alpha value is very sensitive, at least in this data.
 # Too high and you can't identify separate clusters, especially when the
 # clusters are close togehter, but too low, and you miss some cells in each 

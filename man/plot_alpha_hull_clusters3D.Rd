@@ -42,7 +42,6 @@ displays the alpha cluster clusters in a 3D SpatialExperiment Object
 where alpha hull clusters have already been identified.
 }
 \examples{
-\dontrun{
 # Get simulated SpatialExperiment object to use as an example for analysis
 simulated_spe <- readRDS(system.file("extdata", "simulated_spe.rds", package = "SPIAT3D"))
 
@@ -65,6 +64,5 @@ fig <- plot_alpha_hull_clusters3D(
 )
 
 methods::show(fig)
-}
 
 }

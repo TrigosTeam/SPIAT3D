@@ -86,14 +86,7 @@ calculate_volume_of_clusters3D <- function(spe,
     ### 2. If cluster_colname == "alpha_hull_cluster", use the volume method found in the alphashape3d package
     if (cluster_colname == "alpha_hull_cluster") {
 
-        if (!requireNamespace("alphashape3d", quietly = TRUE)) {
-            stop(
-                "The alphashape3d package is required for this function.",
-                call. = FALSE
-            )
-        }
-
-        result$volume_by_alpha_hull <- alphashape3d::volume_ashape3d(spe@metadata$alpha_hull$ashape3d_object, byComponents = T)
+        result$volume_by_alpha_hull <- alphashape3dlite::volume_ashape3d(spe@metadata$alpha_hull$ashape3d_object, byComponents = T)
     }
 
 

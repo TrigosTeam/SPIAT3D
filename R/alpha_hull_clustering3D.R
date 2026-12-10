@@ -27,7 +27,6 @@
 #'     plot the alpha hull clusters.
 #'
 #' @examples
-#' \dontrun{
 #' # Get simulated SpatialExperiment object to use as an example for analysis
 #' simulated_spe <- readRDS(system.file("extdata", "simulated_spe.rds", package = "SPIAT3D"))
 #'
@@ -48,7 +47,6 @@
 #'     feature_colname = "Cell.Type",
 #'     plot_image = TRUE
 #' )
-#' }
 #'
 #' @export
 
@@ -58,13 +56,6 @@ alpha_hull_clustering3D <- function(spe,
                                     minimum_cells_in_cluster,
                                     feature_colname,
                                     plot_image = TRUE) {
-
-    if (!requireNamespace("alphashape3d", quietly = TRUE)) {
-        stop(
-            "The alphashape3d package is required for this function.",
-            call. = FALSE
-        )
-    }
 
     # Check input parameters
     if (!is(spe, "SpatialExperiment")) {
@@ -102,12 +93,12 @@ alpha_hull_clustering3D <- function(spe,
     spe_subset_coords <- spatialCoords(spe_subset)
 
     ## Get the alpha hull
-    alpha_hull <- alphashape3d::ashape3d(as.matrix(spe_subset_coords), alpha = alpha)
+    alpha_hull <- alphashape3dlite::ashape3d(as.matrix(spe_subset_coords), alpha = alpha)
 
     if (sum(alpha_hull$triang[, 9]) == 0) stop("alpha value is too small? No alpha hulls identified")
 
     ## Determine which alpha hull cluster each cell_type_of_interest belongs to
-    alpha_hull_clusters <- alphashape3d::components_ashape3d(alpha_hull)
+    alpha_hull_clusters <- alphashape3dlite::components_ashape3d(alpha_hull)
 
     ## Convert spe object to data frame
     df <- data.frame(spatialCoords(spe), colData(spe))
@@ -130,7 +121,7 @@ alpha_hull_clustering3D <- function(spe,
                                                                alpha_hull_clusters, 0)
 
         ## Get the alpha hull again...
-        alpha_hull <- alphashape3d::ashape3d(as.matrix(spe_subset_coords), alpha = alpha)
+        alpha_hull <- alphashape3dlite::ashape3d(as.matrix(spe_subset_coords), alpha = alpha)
     }
 
     ## Convert data frame to spe object
