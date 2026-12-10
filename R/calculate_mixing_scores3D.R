@@ -111,7 +111,7 @@ calculate_mixing_scores3D <- function(spe,
         else {
           mixing_score <- 0
           normalised_mixing_score <- 0
-          methods::show(paste("There are no reference to reference interactions for", target_cell_type, "in the specified radius, cannot calculate mixing score"))
+          show(paste("There are no reference to reference interactions for", target_cell_type, "in the specified radius, cannot calculate mixing score"))
         }
 
         result <-  rbind(result,

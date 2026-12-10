@@ -1,0 +1,11 @@
+utils::globalVariables(c(
+    "cluster_number",
+    "value",
+    "variable",
+    "cell_type",
+    "percentage",
+    "distance",
+    "threshold",
+    "prevalence",
+    "radius"
+))

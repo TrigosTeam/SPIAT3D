@@ -16,8 +16,6 @@
 #'
 #' @return A ggplot object containing the line graph.
 #'
-#' @importFrom ggplot2 ggplot aes geom_line labs theme_bw scale_colour_discrete
-#'
 #' @examples
 #' # Get simulated SpatialExperiment object to use as an example for analysis
 #' simulated_spe <- readRDS(system.file("extdata", "simulated_spe.rds", package = "SPIAT3D"))
@@ -48,7 +46,7 @@ plot_cross_G_gradient3D <- function(cross_G_gradient_df,
                                     target_cell_type = NULL) {
 
   # Re-format input data frame
-  plot_result <- reshape2::melt(cross_G_gradient_df, "radius", c("observed_cross_G", "expected_cross_G"))
+  plot_result <- melt(cross_G_gradient_df, "radius", c("observed_cross_G", "expected_cross_G"))
 
   # Plot
   fig <- ggplot(plot_result, aes(x = radius, y = value, color = variable)) +

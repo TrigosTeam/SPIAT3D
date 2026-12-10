@@ -67,7 +67,7 @@ calculate_fast_co_occurrence_gradient3D <- function(spe,
 
   if (plot_image) {
     fig <- plot_fast_co_occurrence_gradient3D(result)
-    methods::show(fig)
+    show(fig)
   }
 
   return(result)

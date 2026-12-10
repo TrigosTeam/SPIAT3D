@@ -14,9 +14,6 @@
 #'
 #' @return A Plotly object containing the 3D grid metrics plot.
 #'
-#' @importFrom magrittr %>%
-#' @importFrom plotly plot_ly layout
-#'
 #' @examples
 #' # Get simulated SpatialExperiment object to use as an example for analysis
 #' simulated_spe <- readRDS(system.file("extdata", "simulated_spe.rds", package = "SPIAT3D"))

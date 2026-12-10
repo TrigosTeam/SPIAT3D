@@ -71,7 +71,7 @@ calculate_neighbourhood_entropy_gradient3D <- function(spe,
 
   if (plot_image) {
     fig <- plot_neighbourhood_entropy_gradient3D(result, reference_cell_type)
-    methods::show(fig)
+    show(fig)
   }
 
   return(result)

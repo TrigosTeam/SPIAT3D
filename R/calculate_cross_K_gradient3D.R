@@ -70,7 +70,7 @@ calculate_cross_K_gradient3D <- function(spe,
   # Plot
   if (plot_image) {
     fig <- plot_cross_K_gradient3D(result)
-    methods::show(fig)
+    show(fig)
   }
 
   return(result)

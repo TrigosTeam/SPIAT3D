@@ -70,7 +70,7 @@ spe_with_border_of_clusters <- calculate_border_of_clusters3D(
     radius = 10,
     cluster_colname = "dbscan_cluster",
     feature_colname = "Cell.Type",
-    plot_image = T
+    plot_image = TRUE
 )
 
 }

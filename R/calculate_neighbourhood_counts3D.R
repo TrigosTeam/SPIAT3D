@@ -39,80 +39,80 @@ calculate_neighbourhood_counts3D <- function(spe,
                                              feature_colname) {
 
 
-  # Check input parameters
-  if (class(spe) != "SpatialExperiment") {
-    stop("`spe` is not a SpatialExperiment object.")
-  }
-  # Check if there are empty strings or string of only spaces in 'cell_types_of_interest'
-  if (length(spe[[feature_colname]][trimws(spe[[feature_colname]]) == ""]) > 0) {
-    stop("spe cannot contain cell types that are an empty string or a string of only spaces.")
-  }
-  if (!(is.character(reference_cell_type) && length(reference_cell_type) == 1)) {
-    stop("`reference_cell_type` is not a character.")
-  }
-  if (!is.character(target_cell_types)) {
-    stop("`target_cell_types` is not a character vector.")
-  }
-  if (!(is.numeric(radius) && length(radius) == 1 && radius > 0)) {
-    stop("`radius` is not a positive numeric.")
-  }
-  if (!is.character(feature_colname)) {
-    stop("`feature_colname` is not a character.")
-  }
-  if (is.null(spe[[feature_colname]])) {
-    stop(paste("No column called", feature_colname, "found in spe object."))
-  }
-
-  ## For reference_cell_type, check it is found in the spe object
-  if (!(reference_cell_type %in% spe[[feature_colname]])) {
-    warning(paste("The reference_cell_type", reference_cell_type,"is not found in the spe object"))
-    return(NULL)
-  }
-  ## For target_cell_types, check they are found in the spe object
-  unknown_cell_types <- setdiff(target_cell_types, spe[[feature_colname]])
-  if (length(unknown_cell_types) != 0) {
-    warning(paste("The following cell types in target_cell_types are not found in the spe object:\n   ",
-                  paste(unknown_cell_types, collapse = ", ")))
-  }
-
-  if (is.null(spe[["Cell.ID"]])) {
-    warning("Temporarily adding Cell.ID column to your spe")
-    spe$Cell.ID <- paste("Cell", seq(ncol(spe)), sep = "_")
-  }
-
-  # Get spe coords
-  spe_coords <- data.frame(SpatialExperiment::spatialCoords(spe))
-
-  # Get reference_cell_type coords
-  reference_cell_type_coords <- spe_coords[spe[[feature_colname]] == reference_cell_type, ]
-
-  result <- data.frame(ref_cell_id = spe$Cell.ID[spe[[feature_colname]] == reference_cell_type])
-
-  for (target_cell_type in target_cell_types) {
-
-    if (sum(spe[[feature_colname]] == target_cell_type) == 0) {
-      result[[target_cell_type]] <- NA
-      next
+    # Check input parameters
+    if (!is(spe, "SpatialExperiment")) {
+        stop("`spe` is not a SpatialExperiment object.")
+    }
+    # Check if there are empty strings or string of only spaces in 'cell_types_of_interest'
+    if (length(spe[[feature_colname]][trimws(spe[[feature_colname]]) == ""]) > 0) {
+        stop("spe cannot contain cell types that are an empty string or a string of only spaces.")
+    }
+    if (!(is.character(reference_cell_type) && length(reference_cell_type) == 1)) {
+        stop("`reference_cell_type` is not a character.")
+    }
+    if (!is.character(target_cell_types)) {
+        stop("`target_cell_types` is not a character vector.")
+    }
+    if (!(is.numeric(radius) && length(radius) == 1 && radius > 0)) {
+        stop("`radius` is not a positive numeric.")
+    }
+    if (!is.character(feature_colname)) {
+        stop("`feature_colname` is not a character.")
+    }
+    if (is.null(spe[[feature_colname]])) {
+        stop(paste("No column called", feature_colname, "found in spe object."))
     }
 
-    ## Get target_cell_type coords
-    target_cell_type_coords <- spe_coords[spe[[feature_colname]] == target_cell_type, ]
+    ## For reference_cell_type, check it is found in the spe object
+    if (!(reference_cell_type %in% spe[[feature_colname]])) {
+        warning(paste("The reference_cell_type", reference_cell_type,"is not found in the spe object"))
+        return(NULL)
+    }
+    ## For target_cell_types, check they are found in the spe object
+    unknown_cell_types <- setdiff(target_cell_types, spe[[feature_colname]])
+    if (length(unknown_cell_types) != 0) {
+        warning(paste("The following cell types in target_cell_types are not found in the spe object:\n   ",
+                      paste(unknown_cell_types, collapse = ", ")))
+    }
 
-    ## Determine number of target cells specified distance for each reference cell
-    ref_tar_result <- dbscan::frNN(target_cell_type_coords,
-                                   eps = radius,
-                                   query = reference_cell_type_coords,
-                                   sort = FALSE)
+    if (is.null(spe[["Cell.ID"]])) {
+        warning("Temporarily adding Cell.ID column to your spe")
+        spe$Cell.ID <- paste("Cell", seq(ncol(spe)), sep = "_")
+    }
 
-    n_targets <- rapply(ref_tar_result$id, length)
+    # Get spe coords
+    spe_coords <- data.frame(spatialCoords(spe))
+
+    # Get reference_cell_type coords
+    reference_cell_type_coords <- spe_coords[spe[[feature_colname]] == reference_cell_type, ]
+
+    result <- data.frame(ref_cell_id = spe$Cell.ID[spe[[feature_colname]] == reference_cell_type])
+
+    for (target_cell_type in target_cell_types) {
+
+        if (sum(spe[[feature_colname]] == target_cell_type) == 0) {
+            result[[target_cell_type]] <- NA
+            next
+        }
+
+        ## Get target_cell_type coords
+        target_cell_type_coords <- spe_coords[spe[[feature_colname]] == target_cell_type, ]
+
+        ## Determine number of target cells specified distance for each reference cell
+        ref_tar_result <- frNN(target_cell_type_coords,
+                               eps = radius,
+                               query = reference_cell_type_coords,
+                               sort = FALSE)
+
+        n_targets <- rapply(ref_tar_result$id, length)
 
 
-    # Don't want to include the reference cell as one of the target cells
-    if (reference_cell_type == target_cell_type) n_targets <- n_targets - 1
+        # Don't want to include the reference cell as one of the target cells
+        if (reference_cell_type == target_cell_type) n_targets <- n_targets - 1
 
-    ## Add to data frame
-    result[[target_cell_type]] <- n_targets
-  }
+        ## Add to data frame
+        result[[target_cell_type]] <- n_targets
+    }
 
-  return(result)
+    return(result)
 }

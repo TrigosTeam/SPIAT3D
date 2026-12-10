@@ -12,8 +12,6 @@
 #'
 #' @return A ggplot object containing the line graph.
 #'
-#' @importFrom ggplot2 ggplot aes geom_point geom_line labs theme_bw ylim
-#'
 #' @examples
 #' # Get simulated SpatialExperiment object to use as an example for analysis
 #' simulated_spe <- readRDS(system.file("extdata", "simulated_spe.rds", package = "SPIAT3D"))
@@ -42,7 +40,7 @@ plot_cells_in_neighbourhood_gradient3D <- function(cells_in_neighbourhood_gradie
                                                    reference_cell_type = NULL) {
 
   # Re-format input data frame
-  plot_result <- reshape2::melt(cells_in_neighbourhood_gradient_df, id.vars = c("radius"))
+  plot_result <- melt(cells_in_neighbourhood_gradient_df, id.vars = c("radius"))
   fig <- ggplot(plot_result, aes(radius, value, color = variable)) +
     geom_point() +
     geom_line() +

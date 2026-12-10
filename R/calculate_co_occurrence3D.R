@@ -57,10 +57,10 @@ calculate_co_occurrence3D <- function(spe,
   n_cells_in_reference_cell_type_radius <- sum(neighbourhood_counts_df$total)
 
   # Get total number of cells in radius around all cell types
-  n_cells_in_all_cell_type_radius <- dbscan::frNN(SpatialExperiment::spatialCoords(spe),
-                                                  eps = radius,
-                                                  query = SpatialExperiment::spatialCoords(spe),
-                                                  sort = FALSE)
+  n_cells_in_all_cell_type_radius <- frNN(spatialCoords(spe),
+                                          eps = radius,
+                                          query = spatialCoords(spe),
+                                          sort = FALSE)
   n_cells_in_all_cell_type_radius <- sum(rapply(n_cells_in_all_cell_type_radius$id, base::length))
 
   for (target_cell_type in target_cell_types) {
@@ -78,10 +78,10 @@ calculate_co_occurrence3D <- function(spe,
     target_cell_type_proportion_in_reference_cell_type_radius <- n_target_cells_in_reference_cell_type_radius / n_cells_in_reference_cell_type_radius
 
     # Get total number of target cells in radius around all cell types
-    n_target_cells_in_all_cell_type_radius <- dbscan::frNN(SpatialExperiment::spatialCoords(spe)[spe[[feature_colname]] == target_cell_type, ],
-                                                           eps = radius,
-                                                           query = SpatialExperiment::spatialCoords(spe),
-                                                           sort = FALSE)
+    n_target_cells_in_all_cell_type_radius <- frNN(spatialCoords(spe)[spe[[feature_colname]] == target_cell_type, ],
+                                                   eps = radius,
+                                                   query = spatialCoords(spe),
+                                                   sort = FALSE)
     n_target_cells_in_all_cell_type_radius <- sum(rapply(n_target_cells_in_all_cell_type_radius$id, base::length))
 
     # Get proportion of target cells in radius around all cell types

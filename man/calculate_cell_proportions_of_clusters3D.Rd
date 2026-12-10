@@ -8,7 +8,7 @@ calculate_cell_proportions_of_clusters3D(
   spe,
   cluster_colname,
   feature_colname = "Cell.Type",
-  plot_image = T
+  plot_image = TRUE
 )
 }
 \arguments{
@@ -62,7 +62,7 @@ cluster_cell_props <- calculate_cell_proportions_of_clusters3D(
     spe = dbscan_spe,
     cluster_colname = "dbscan_cluster",
     feature_colname = "Cell.Type",
-    plot_image = T
+    plot_image = TRUE
 )
 
 }

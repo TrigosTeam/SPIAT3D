@@ -52,101 +52,101 @@ dbscan_clustering3D <- function(spe,
                                 feature_colname,
                                 plot_image = TRUE) {
 
-  # Check input parameters
-  if (class(spe) != "SpatialExperiment") {
-    stop("`spe` is not a SpatialExperiment object.")
-  }
-  # Check if there are empty strings or string of only spaces in 'cell_types_of_interest'
-  if (length(spe[[feature_colname]][trimws(spe[[feature_colname]]) == ""]) > 0) {
-    stop("spe cannot contain cell types that are an empty string or a string of only spaces.")
-  }
-  ## Check cell types of interst are found in the spe object
-  unknown_cell_types <- setdiff(cell_types_of_interest, spe[[feature_colname]])
-  if (length(unknown_cell_types) != 0) {
-    stop(paste("The following cell types in cell_types_of_interest are not found in the spe object:\n   ",
-               paste(unknown_cell_types, collapse = ", ")))
-  }
-  if (!(is.numeric(radius) && length(radius) == 1 && radius > 0)) {
-    stop("`radius` is not a positive numeric.")
-  }
-  if (!(is.integer(minimum_cells_in_radius) && length(minimum_cells_in_radius) == 1 || (is.numeric(minimum_cells_in_radius) && length(minimum_cells_in_radius) == 1 && minimum_cells_in_radius > 0 && minimum_cells_in_radius%%1 == 0))) {
-    stop("`minimum_cells_in_radius` is not a positive integer.")
-  }
-  if (!(is.integer(minimum_cells_in_cluster) && length(minimum_cells_in_cluster) == 1 || (is.numeric(minimum_cells_in_cluster) && length(minimum_cells_in_cluster) == 1 && minimum_cells_in_cluster > 0 && minimum_cells_in_cluster%%1 == 0))) {
-    stop("`minimum_cells_in_cluster` is not a positive integer.")
-  }
-  if (!is.character(feature_colname)) {
-    stop("`feature_colname` is not a character.")
-  }
-  if (is.null(spe[[feature_colname]])) {
-    stop(paste("No column called", feature_colname, "found in spe object."))
-  }
-  if (!is.logical(plot_image)) {
-    stop("`plot_image` is not a logical (TRUE or FALSE).")
-  }
-
-  # Focus on cell types of interest
-  spe_subset <- spe[ , spe[[feature_colname]] %in% cell_types_of_interest]
-  spe_subset_coords <- SpatialExperiment::spatialCoords(spe_subset)
-
-  db <- dbscan::dbscan(spe_subset_coords, eps = radius, minPts = minimum_cells_in_radius, borderPoints = F)
-  n_clusters <- max(db$cluster)
-  if (n_clusters == 0) {
-    stop("No clusters identified. Consider increasing `radius` and/or decreasing `minimum_cells_in_radius`.")
-  }
-
-  ## Cell types of interest have a 'cluster' value of 0 if they are noise, 1 if they belong to cluster 1, ...
-  ## Check if number of cells in cluster 1, cluster 2, ... is larger than minimum_cells_in_cluster, if they don't, these cells are also assigned a value of 0.
-  for (i in seq_len(n_clusters)) {
-    if (sum(db$cluster == i) < minimum_cells_in_cluster) {
-      db$cluster[db$cluster == i] <- 0
-
-      ## Re-number the clusters
-      db$cluster[db$cluster > i] <- db$cluster[db$cluster > i] - 1
+    # Check input parameters
+    if (!is(spe, "SpatialExperiment")) {
+        stop("`spe` is not a SpatialExperiment object.")
     }
-  }
-  n_clusters <- max(db$cluster)
-  if (n_clusters == 0) {
-    stop("All clusters identified do not meet the `minimum_cells_in_cluster` threshold. Consider lowering the `minimum_cells_in_cluster` parameter.")
-  }
+    # Check if there are empty strings or string of only spaces in 'cell_types_of_interest'
+    if (length(spe[[feature_colname]][trimws(spe[[feature_colname]]) == ""]) > 0) {
+        stop("spe cannot contain cell types that are an empty string or a string of only spaces.")
+    }
+    ## Check cell types of interst are found in the spe object
+    unknown_cell_types <- setdiff(cell_types_of_interest, spe[[feature_colname]])
+    if (length(unknown_cell_types) != 0) {
+        stop(paste("The following cell types in cell_types_of_interest are not found in the spe object:\n   ",
+                   paste(unknown_cell_types, collapse = ", ")))
+    }
+    if (!(is.numeric(radius) && length(radius) == 1 && radius > 0)) {
+        stop("`radius` is not a positive numeric.")
+    }
+    if (!(is.integer(minimum_cells_in_radius) && length(minimum_cells_in_radius) == 1 || (is.numeric(minimum_cells_in_radius) && length(minimum_cells_in_radius) == 1 && minimum_cells_in_radius > 0 && minimum_cells_in_radius%%1 == 0))) {
+        stop("`minimum_cells_in_radius` is not a positive integer.")
+    }
+    if (!(is.integer(minimum_cells_in_cluster) && length(minimum_cells_in_cluster) == 1 || (is.numeric(minimum_cells_in_cluster) && length(minimum_cells_in_cluster) == 1 && minimum_cells_in_cluster > 0 && minimum_cells_in_cluster%%1 == 0))) {
+        stop("`minimum_cells_in_cluster` is not a positive integer.")
+    }
+    if (!is.character(feature_colname)) {
+        stop("`feature_colname` is not a character.")
+    }
+    if (is.null(spe[[feature_colname]])) {
+        stop(paste("No column called", feature_colname, "found in spe object."))
+    }
+    if (!is.logical(plot_image)) {
+        stop("`plot_image` is not a logical (TRUE or FALSE).")
+    }
 
-  ## Convert spe object to data frame
-  df <- data.frame(SpatialExperiment::spatialCoords(spe), SummarizedExperiment::colData(spe))
+    # Focus on cell types of interest
+    spe_subset <- spe[ , spe[[feature_colname]] %in% cell_types_of_interest]
+    spe_subset_coords <- spatialCoords(spe_subset)
 
-  df_cell_types_of_interest <- df[df[[feature_colname]] %in% cell_types_of_interest, ]
-  df_other_cell_types <- df[!(df[[feature_colname]] %in% cell_types_of_interest), ]
+    db <- dbscan(spe_subset_coords, eps = radius, minPts = minimum_cells_in_radius, borderPoints = F)
+    n_clusters <- max(db$cluster)
+    if (n_clusters == 0) {
+        stop("No clusters identified. Consider increasing `radius` and/or decreasing `minimum_cells_in_radius`.")
+    }
 
-  df_cell_types_of_interest$dbscan_cluster <- db$cluster
-  df_other_cell_types$dbscan_cluster <- 0
+    ## Cell types of interest have a 'cluster' value of 0 if they are noise, 1 if they belong to cluster 1, ...
+    ## Check if number of cells in cluster 1, cluster 2, ... is larger than minimum_cells_in_cluster, if they don't, these cells are also assigned a value of 0.
+    for (i in seq_len(n_clusters)) {
+        if (sum(db$cluster == i) < minimum_cells_in_cluster) {
+            db$cluster[db$cluster == i] <- 0
 
-  ## Convert data frame to spe object
-  df <- rbind(df_cell_types_of_interest, df_other_cell_types)
+            ## Re-number the clusters
+            db$cluster[db$cluster > i] <- db$cluster[db$cluster > i] - 1
+        }
+    }
+    n_clusters <- max(db$cluster)
+    if (n_clusters == 0) {
+        stop("All clusters identified do not meet the `minimum_cells_in_cluster` threshold. Consider lowering the `minimum_cells_in_cluster` parameter.")
+    }
 
-  spe <- SpatialExperiment::SpatialExperiment(
-    assay = matrix(data = NA, nrow = 0, ncol = nrow(df)),
-    colData = df,
-    spatialCoordsNames = c("Cell.X.Position", "Cell.Y.Position", "Cell.Z.Position"),
-    metadata = spe@metadata)
+    ## Convert spe object to data frame
+    df <- data.frame(spatialCoords(spe), colData(spe))
 
-  ## Plot
-  if (plot_image) {
-    df$dbscan_cluster <- ifelse(df$dbscan_cluster == 0, "non_cluster", paste("cluster_", df$dbscan_cluster, sep = ""))
+    df_cell_types_of_interest <- df[df[[feature_colname]] %in% cell_types_of_interest, ]
+    df_other_cell_types <- df[!(df[[feature_colname]] %in% cell_types_of_interest), ]
 
-    fig <- plot_ly(df,
-                   type = "scatter3d",
-                   mode = 'markers',
-                   x = ~Cell.X.Position,
-                   y = ~Cell.Y.Position,
-                   z = ~Cell.Z.Position,
-                   color = ~dbscan_cluster,
-                   colors = viridis::viridis(length(unique(df$dbscan_cluster))),
-                   marker = list(size = 2)) %>%
-      layout(scene = list(xaxis = list(title = 'x'),
-                          yaxis = list(title = 'y'),
-                          zaxis = list(title = 'z')))
+    df_cell_types_of_interest$dbscan_cluster <- db$cluster
+    df_other_cell_types$dbscan_cluster <- 0
 
-    methods::show(fig)
-  }
+    ## Convert data frame to spe object
+    df <- rbind(df_cell_types_of_interest, df_other_cell_types)
 
-  return(spe)
+    spe <- SpatialExperiment(
+        assay = matrix(data = NA, nrow = 0, ncol = nrow(df)),
+        colData = df,
+        spatialCoordsNames = c("Cell.X.Position", "Cell.Y.Position", "Cell.Z.Position"),
+        metadata = spe@metadata)
+
+    ## Plot
+    if (plot_image) {
+        df$dbscan_cluster <- ifelse(df$dbscan_cluster == 0, "non_cluster", paste("cluster_", df$dbscan_cluster, sep = ""))
+
+        fig <- plot_ly(df,
+                       type = "scatter3d",
+                       mode = 'markers',
+                       x = ~Cell.X.Position,
+                       y = ~Cell.Y.Position,
+                       z = ~Cell.Z.Position,
+                       color = ~dbscan_cluster,
+                       colors = viridis(length(unique(df$dbscan_cluster))),
+                       marker = list(size = 2)) %>%
+            layout(scene = list(xaxis = list(title = 'x'),
+                                yaxis = list(title = 'y'),
+                                zaxis = list(title = 'z')))
+
+        show(fig)
+    }
+
+    return(spe)
 }

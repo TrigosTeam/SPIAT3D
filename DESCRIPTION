@@ -12,29 +12,31 @@ License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Imports:
-    dbscan,
     apcluster,
-    plotly,
-    reshape2,
-    gtools,
-    dplyr,
-    magrittr,
-    viridis,
-    grDevices,
-    SummarizedExperiment,
     cowplot,
-    RANN,
+    dbscan,
+    dplyr,
     ggplot2,
-    methods
+    grDevices,
+    gtools,
+    magrittr,
+    methods,
+    plotly,
+    RANN,
+    reshape2,
+    SpatialExperiment,
+    stats,
+    SummarizedExperiment,
+    utils,
+    viridis
 URL: https://github.com/TrigosTeam/SPIAT3D, https://trigosteam.github.io/SPIAT3D/
 Suggests: 
-    SpatialExperiment,
-    knitr,
-    rmarkdown,
-    testthat (>= 3.0.0),
-    pkgdown,
     alphashape3d,
-    rgl
+    knitr,
+    pkgdown,
+    rgl,
+    rmarkdown,
+    testthat (>= 3.0.0)
 Config/testthat/edition: 3
 VignetteBuilder: knitr
 Depends: 

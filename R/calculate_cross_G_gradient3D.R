@@ -73,7 +73,7 @@ calculate_cross_G_gradient3D <- function(spe,
   # Plot
   if (plot_image) {
     fig <- plot_cross_G_gradient3D(result, reference_cell_type, target_cell_type)
-    methods::show(fig)
+    show(fig)
   }
 
   return(result)

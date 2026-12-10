@@ -10,8 +10,6 @@
 #'
 #' @return A data frame containing the summarised data.
 #'
-#' @importFrom magrittr %>%
-#'
 #' @examples
 #' # Get simulated SpatialExperiment object to use as an example for analysis
 #' simulated_spe <- readRDS(system.file("extdata", "simulated_spe.rds", package = "SPIAT3D"))
@@ -36,35 +34,35 @@
 
 summarise_distances_between_cell_types3D <- function(distances_df) {
 
-  # Just in case?
-  pair <- distance <- NULL
+    # Just in case?
+    pair <- distance <- NULL
 
-  # Summarise the results
-  distances_df_summarised <- distances_df %>%
-    dplyr::group_by(pair) %>%
-    dplyr::summarise(mean(distance),
-                     min(distance),
-                     max(distance),
-                     stats::median(distance),
-                     stats::sd(distance))
+    # Summarise the results
+    distances_df_summarised <- distances_df %>%
+        group_by(pair) %>%
+        summarise(mean(distance),
+                  min(distance),
+                  max(distance),
+                  median(distance),
+                  sd(distance))
 
-  distances_df_summarised <- data.frame(distances_df_summarised)
+    distances_df_summarised <- data.frame(distances_df_summarised)
 
-  colnames(distances_df_summarised) <- c("pair",
-                                         "mean",
-                                         "min",
-                                         "max",
-                                         "median",
-                                         "std_dev")
+    colnames(distances_df_summarised) <- c("pair",
+                                           "mean",
+                                           "min",
+                                           "max",
+                                           "median",
+                                           "std_dev")
 
-  # Add columns for reference cell type and target cell type.
-  for (i in seq(nrow(distances_df_summarised))) {
-    # Get cell_types for each pair
-    cell_types <- strsplit(distances_df_summarised[i,"pair"], "/")[[1]]
+    # Add columns for reference cell type and target cell type.
+    for (i in seq(nrow(distances_df_summarised))) {
+        # Get cell_types for each pair
+        cell_types <- strsplit(distances_df_summarised[i,"pair"], "/")[[1]]
 
-    distances_df_summarised[i, "reference"] <- cell_types[1]
-    distances_df_summarised[i, "target"] <- cell_types[2]
-  }
+        distances_df_summarised[i, "reference"] <- cell_types[1]
+        distances_df_summarised[i, "target"] <- cell_types[2]
+    }
 
-  return(distances_df_summarised)
+    return(distances_df_summarised)
 }

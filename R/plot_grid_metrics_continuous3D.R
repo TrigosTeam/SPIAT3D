@@ -14,9 +14,6 @@
 #'
 #' @return A Plotly object containing the 3D grid metrics plot.
 #'
-#' @importFrom magrittr %>%
-#' @importFrom plotly plot_ly layout
-#'
 #' @examples
 #' # Get simulated SpatialExperiment object to use as an example for analysis
 #' simulated_spe <- readRDS(system.file("extdata", "simulated_spe.rds", package = "SPIAT3D"))
@@ -53,7 +50,7 @@ plot_grid_metrics_continuous3D <- function(grid_metrics,
   }
 
   ## Color of each dot is related to its proportion/entropy
-  pal <- grDevices::colorRampPalette(hcl.colors(n = 5, palette = "Red-Blue", rev = TRUE))
+  pal <- colorRampPalette(hcl.colors(n = 5, palette = "Red-Blue", rev = TRUE))
 
   ## Add size column and for NA proportion/entropy values, make the size small
   grid_metrics$size <- ifelse(is.na(grid_metrics[[metric_colname]]), 3, 10)

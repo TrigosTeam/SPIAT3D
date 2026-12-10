@@ -8,8 +8,6 @@
 #'
 #' @return A ggplot object containing the line graph.
 #'
-#' @importFrom ggplot2 ggplot aes geom_line labs theme_bw scale_colour_discrete
-#'
 #' @examples
 #' # Get simulated SpatialExperiment object to use as an example for analysis
 #' simulated_spe <- readRDS(system.file("extdata", "simulated_spe.rds", package = "SPIAT3D"))
@@ -43,7 +41,7 @@ plot_fast_co_occurrence_gradient3D <- function(fast_co_occurrence_gradient_df) {
   fast_co_occurrence_gradient_df$expected <- 1
 
   # Re-format input data frame
-  plot_result <- reshape2::melt(fast_co_occurrence_gradient_df, "radius", c(target_cell_types, "expected"))
+  plot_result <- melt(fast_co_occurrence_gradient_df, "radius", c(target_cell_types, "expected"))
 
   # Plot
   fig <- ggplot(plot_result, aes(x = radius, y = value, color = variable)) +

@@ -12,8 +12,6 @@
 #'
 #' @return A ggplot object containing the line graph.
 #'
-#' @importFrom ggplot2 ggplot aes geom_line labs scale_colour_discrete theme_bw
-#'
 #' @examples
 #' # Get simulated SpatialExperiment object to use as an example for analysis
 #' simulated_spe <- readRDS(system.file("extdata", "simulated_spe.rds", package = "SPIAT3D"))
@@ -50,7 +48,7 @@ plot_mixing_scores_gradient3D <- function(mixing_scores_gradient_df,
   if (metric == "NMS") {
     plot_result <- mixing_scores_gradient_df
     plot_result$expected_normalised_mixing_score <- 1
-    plot_result <- reshape2::melt(plot_result, "radius", c("normalised_mixing_score", "expected_normalised_mixing_score"))
+    plot_result <- melt(plot_result, "radius", c("normalised_mixing_score", "expected_normalised_mixing_score"))
 
     fig <- ggplot(plot_result, aes(x = radius, y = value, color = variable)) +
       geom_line() +
@@ -66,7 +64,7 @@ plot_mixing_scores_gradient3D <- function(mixing_scores_gradient_df,
     n_tar_cells <- plot_result$n_tar_cells[1]
     n_ref_cells <- plot_result$n_ref_cells[1]
     plot_result$expected_mixing_score <- n_tar_cells * n_ref_cells / ((n_ref_cells - 1) * n_ref_cells / 2)
-    plot_result <- reshape2::melt(plot_result, "radius", c("mixing_score", "expected_mixing_score"))
+    plot_result <- melt(plot_result, "radius", c("mixing_score", "expected_mixing_score"))
 
     fig <- ggplot(plot_result, aes(x = radius, y = value, color = variable)) +
       geom_line() +

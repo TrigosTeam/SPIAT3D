@@ -25,8 +25,6 @@
 #' @return A data frame containing the cell proportion of all cell types in
 #'     each cell cluster.
 #'
-#' @importFrom ggplot2 ggplot aes geom_bar labs scale_x_discrete guides theme_bw theme guide_legend element_text
-#'
 #' @examples
 #' # Get simulated SpatialExperiment object to use as an example for analysis
 #' simulated_spe <- readRDS(system.file("extdata", "simulated_spe.rds", package = "SPIAT3D"))
@@ -47,7 +45,7 @@
 #'     spe = dbscan_spe,
 #'     cluster_colname = "dbscan_cluster",
 #'     feature_colname = "Cell.Type",
-#'     plot_image = T
+#'     plot_image = TRUE
 #' )
 #'
 #' @export
@@ -55,7 +53,7 @@
 calculate_cell_proportions_of_clusters3D <- function(spe,
                                                      cluster_colname,
                                                      feature_colname = "Cell.Type",
-                                                     plot_image = T) {
+                                                     plot_image = TRUE) {
 
   # Get number of clusters
   n_clusters <- max(spe[[cluster_colname]])
@@ -80,7 +78,7 @@ calculate_cell_proportions_of_clusters3D <- function(spe,
 
   ## Plot
   if (plot_image) {
-    plot_result <- reshape2::melt(result, id.vars = c("cluster_number", "n_cells"))
+    plot_result <- melt(result, id.vars = c("cluster_number", "n_cells"))
     fig <- ggplot(plot_result, aes(cluster_number, value, fill = variable)) +
       geom_bar(stat = "identity") +
       labs(title = "Cell proportions of each cluster", x = "", y = "Cell proportion") +
@@ -89,7 +87,7 @@ calculate_cell_proportions_of_clusters3D <- function(spe,
       theme_bw() +
       theme(plot.title = element_text(hjust = 0.5))
 
-    methods::show(fig)
+    show(fig)
   }
 
   return(result)

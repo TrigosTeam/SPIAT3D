@@ -14,8 +14,6 @@
 #'
 #' @return A ggplot object containing the violin plots.
 #'
-#' @importFrom ggplot2 ggplot aes geom_violin facet_wrap labs theme element_blank element_text theme_bw stat_summary
-#'
 #' @examples
 #' # Get simulated SpatialExperiment object to use as an example for analysis
 #' simulated_spe <- readRDS(system.file("extdata", "simulated_spe.rds", package = "SPIAT3D"))

@@ -89,7 +89,7 @@ calculate_prevalence_gradient3D <- function(grid_metrics,
            title = paste("Prevalence vs Threshold (", metric_colname, ")", sep = "")) +
       theme(plot.title = element_text(hjust = 0.5)) +
       ylim(0, 100)
-    methods::show(fig)
+    show(fig)
   }
 
   return(result)

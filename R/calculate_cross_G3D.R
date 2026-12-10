@@ -54,7 +54,7 @@ calculate_cross_G3D <- function(spe,
 
   ### Calculate the expected cross_G
   # Get rough dimensions of the window the points are in
-  spe_coords <- data.frame(SpatialExperiment::spatialCoords(spe))
+  spe_coords <- data.frame(spatialCoords(spe))
 
   length <- (max(spe_coords$Cell.X.Position) - min(spe_coords$Cell.X.Position))
   width  <- (max(spe_coords$Cell.Y.Position) - min(spe_coords$Cell.Y.Position))

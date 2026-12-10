@@ -75,7 +75,7 @@ calculate_spatial_autocorrelation3D <- function(grid_metrics,
   grid_prism_coords <- grid_prism_coords[!is.na(grid_metrics[[metric_colname]]), ]
   grid_metrics <- grid_metrics[!is.na(grid_metrics[[metric_colname]]), ]
 
-  weight_matrix <- -1 * apcluster::negDistMat(grid_prism_coords)
+  weight_matrix <- -1 * negDistMat(grid_prism_coords)
   ## Use the inverse distance between two points as the weight (IDW is 'inverse distance weighting')
   if (weight_method == "IDW") {
     weight_matrix <- 1 / weight_matrix

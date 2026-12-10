@@ -55,6 +55,22 @@ export(plot_neighbourhood_counts_gradient3D)
 export(plot_neighbourhood_entropy_gradient3D)
 export(summarise_distances_between_cell_types3D)
 export(summarise_neighbourhood_metric3D)
+importFrom(RANN,nn2)
+importFrom(SpatialExperiment,
+  SpatialExperiment,
+  spatialCoords
+)
+importFrom(SummarizedExperiment,colData)
+importFrom(apcluster,negDistMat)
+importFrom(cowplot,plot_grid)
+importFrom(dbscan,
+  dbscan,
+  frNN
+)
+importFrom(dplyr,
+  group_by,
+  summarise
+)
 importFrom(ggplot2,
   aes,
   element_blank,
@@ -78,9 +94,32 @@ importFrom(ggplot2,
   theme_bw,
   ylim
 )
+importFrom(grDevices,
+  col2rgb,
+  colorRampPalette,
+  hcl.colors,
+  rainbow
+)
+importFrom(gtools,permutations)
 importFrom(magrittr,"%>%")
+importFrom(methods,
+  is,
+  show
+)
 importFrom(plotly,
   add_trace,
   layout,
   plot_ly
 )
+importFrom(reshape2,melt)
+importFrom(stats,
+  as.formula,
+  median,
+  quantile,
+  sd
+)
+importFrom(utils,
+  head,
+  tail
+)
+importFrom(viridis,viridis)
