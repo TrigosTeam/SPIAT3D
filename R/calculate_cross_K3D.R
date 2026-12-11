@@ -39,7 +39,7 @@ calculate_cross_K3D <- function(spe,
                                 feature_colname) {
 
   # Check if inputs are valid
-  if (is.null(spe[[feature_colname]])) stop(paste("No column called", feature_colname, "found in spe object"))
+  if (is.null(spe[[feature_colname]])) stop("No column called ", feature_colname, " found in spe object")
 
   if (is.null(spe[["Cell.ID"]])) {
     warning("Temporarily adding Cell.ID column to your spe")
@@ -52,7 +52,7 @@ calculate_cross_K3D <- function(spe,
 
   ## For reference_cell_type, check it is found in the spe object
   if (!(reference_cell_type %in% spe[[feature_colname]])) {
-    warning(paste("The reference_cell_type", reference_cell_type,"is not found in the spe object"))
+    warning("The reference_cell_type ", reference_cell_type, " is not found in the spe object")
     result <- data.frame(observed_cross_K = NA,
                          expected_cross_K = expected_cross_K,
                          cross_K_ratio = NA)

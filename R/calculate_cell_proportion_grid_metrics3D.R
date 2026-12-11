@@ -60,15 +60,15 @@ calculate_cell_proportion_grid_metrics3D <- function(spe,
     ## Check reference_cell_types are found in the spe object
     unknown_cell_types <- setdiff(reference_cell_types, spe[[feature_colname]])
     if (length(unknown_cell_types) != 0) {
-        warning(paste("The following cell types in reference_cell_types are not found in the spe object:\n   ",
-                      paste(unknown_cell_types, collapse = ", ")))
+        warning("The following cell types in reference_cell_types are not found in the spe object:\n   ",
+                      paste(unknown_cell_types, collapse = ", "))
         return(NULL)
     }
     ## Check target_cell_types are found in the spe object
     unknown_cell_types <- setdiff(target_cell_types, spe[[feature_colname]])
     if (length(unknown_cell_types) != 0) {
-        warning(paste("The following cell types in target_cell_types are not found in the spe object:\n   ",
-                      paste(unknown_cell_types, collapse = ", ")))
+        warning("The following cell types in target_cell_types are not found in the spe object:\n   ",
+                      paste(unknown_cell_types, collapse = ", "))
         return(NULL)
     }
     # Check if there is intersection between reference_cell_types and target_cell_types
@@ -79,7 +79,7 @@ calculate_cell_proportion_grid_metrics3D <- function(spe,
         stop("`feature_colname` is not a character.")
     }
     if (is.null(spe[[feature_colname]])) {
-        stop(paste("No column called", feature_colname, "found in spe object."))
+        stop("No column called ", feature_colname, " found in spe object.")
     }
     if (!is.logical(plot_image)) {
         stop("`plot_image` is not a logical (TRUE or FALSE).")

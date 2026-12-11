@@ -51,7 +51,7 @@ get_spe_grid_metrics3D <- function(spe,
         stop("`feature_colname` is not a character.")
     }
     if (is.null(spe[[feature_colname]])) {
-        stop(paste("No column called", feature_colname, "found in spe object."))
+        stop("No column called ", feature_colname, " found in spe object.")
     }
 
     spe_coords <- spatialCoords(spe)

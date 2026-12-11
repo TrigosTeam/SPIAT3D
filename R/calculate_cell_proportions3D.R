@@ -56,7 +56,7 @@ calculate_cell_proportions3D <- function(spe,
         stop("`feature_colname` is not a character.")
     }
     if (is.null(spe[[feature_colname]])) {
-        stop(paste("No column called", feature_colname, "found in spe object."))
+        stop("No column called ", feature_colname, " found in spe object.")
     }
     if (!is.logical(plot_image)) {
         stop("`plot_image` is not a logical (TRUE or FALSE).")
@@ -72,8 +72,8 @@ calculate_cell_proportions3D <- function(spe,
         ## If cell types have been chosen, check they are found in the spe object
         unknown_cell_types <- setdiff(cell_types_of_interest, cell_proportions$cell_type)
         if (length(unknown_cell_types) != 0) {
-            stop(paste("The following cell types in cell_types_of_interest are not found in the spe object:\n   ",
-                       paste(unknown_cell_types, collapse = ", ")))
+            stop("The following cell types in cell_types_of_interest are not found in the spe object:\n   ",
+                       paste(unknown_cell_types, collapse = ", "))
         }
 
         # Subset for cell types chosen by user

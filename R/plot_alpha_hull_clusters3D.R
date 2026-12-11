@@ -63,7 +63,7 @@ plot_alpha_hull_clusters3D <- function(spe_with_alpha_hull,
         stop("`feature_colname` is not a character.")
     }
     if (is.null(spe_with_alpha_hull[[feature_colname]])) {
-        stop(paste("No column called", feature_colname, "found in spe object."))
+        stop("No column called ", feature_colname, " found in spe object.")
     }
 
     ## If no cell types chosen, use all cell types found in data frame
@@ -72,8 +72,8 @@ plot_alpha_hull_clusters3D <- function(spe_with_alpha_hull,
     ## If cell types have been chosen, check they are found in the spe object
     unknown_cell_types <- setdiff(plot_cell_types, spe_with_alpha_hull[[feature_colname]])
     if (length(unknown_cell_types) != 0) {
-        stop(paste("The following plot_cell_types are not found in the spe object:\n   ",
-                   paste(unknown_cell_types, collapse = ", ")))
+        stop("The following plot_cell_types are not found in the spe object:\n   ",
+                   paste(unknown_cell_types, collapse = ", "))
     }
 
     ## If no colours inputted, use viridis palette

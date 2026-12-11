@@ -64,7 +64,7 @@ plot_grid_based_clusters3D <- function(spe_with_grid,
         stop("`feature_colname` is not a character.")
     }
     if (is.null(spe_with_grid[[feature_colname]])) {
-        stop(paste("No column called", feature_colname, "found in spe object."))
+        stop("No column called ", feature_colname, " found in spe object.")
     }
 
     ## If no cell types chosen, use all cell types found in data frame

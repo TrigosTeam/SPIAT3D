@@ -247,8 +247,8 @@ grid_based_clustering3D <- function(spe,
     ## Check cell types of interst are found in the spe object
     unknown_cell_types <- setdiff(cell_types_of_interest, spe[[feature_colname]])
     if (length(unknown_cell_types) != 0) {
-        stop(paste("The following cell types in cell_types_of_interest are not found in the spe object:\n   ",
-                   paste(unknown_cell_types, collapse = ", ")))
+        stop("The following cell types in cell_types_of_interest are not found in the spe object:\n   ",
+                   paste(unknown_cell_types, collapse = ", "))
     }
     if (!(is.integer(n_splits) && length(n_splits) == 1 || (is.numeric(n_splits) && length(n_splits) == 1 && n_splits > 0 && n_splits%%1 == 0))) {
         stop("`n_splits` is not a positive integer.")
@@ -260,7 +260,7 @@ grid_based_clustering3D <- function(spe,
         stop("`feature_colname` is not a character.")
     }
     if (is.null(spe[[feature_colname]])) {
-        stop(paste("No column called", feature_colname, "found in spe object."))
+        stop("No column called ", feature_colname, " found in spe object.")
     }
     if (!is.logical(plot_image)) {
         stop("`plot_image` is not a logical (TRUE or FALSE).")
