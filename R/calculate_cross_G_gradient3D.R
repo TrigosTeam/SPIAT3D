@@ -39,42 +39,52 @@
 #'
 #' @export
 
-calculate_cross_G_gradient3D <- function(spe,
-                                         reference_cell_type,
-                                         target_cell_type,
-                                         radii,
-                                         feature_colname,
-                                         plot_image = TRUE) {
+calculate_cross_G_gradient3D <- function(
+        spe,
+        reference_cell_type,
+        target_cell_type,
+        radii,
+        feature_colname,
+        plot_image = TRUE
+) {
 
-  # Check if radii input is valid
-  if (!(is.numeric(radii) && length(radii) > 1)) {
-    stop("`radii` is not a numeric vector with at least 2 values")
-  }
+    # Check if radii input is valid
+    if (!(is.numeric(radii) && length(radii) > 1)) {
+        stop("`radii` is not a numeric vector with at least 2 values")
+    }
 
-  # Set up output
-  result <- data.frame(matrix(nrow = length(radii), ncol = 2))
-  colnames(result) <- c("observed_cross_G",
-                        "expected_cross_G")
+    # Set up output
+    result <- data.frame(matrix(nrow = length(radii), ncol = 2))
+    colnames(result) <- c(
+        "observed_cross_G",
+        "expected_cross_G"
+    )
 
-  # Iterate through each radii
-  for (i in seq(length(radii))) {
-    cross_G_df <- calculate_cross_G3D(spe,
-                                      reference_cell_type,
-                                      target_cell_type,
-                                      radii[i],
-                                      feature_colname)
+    # Iterate through each radii
+    for (i in seq(length(radii))) {
+        cross_G_df <- calculate_cross_G3D(
+            spe,
+            reference_cell_type,
+            target_cell_type,
+            radii[i],
+            feature_colname
+        )
 
-    result[i, ] <- cross_G_df
-  }
+        result[i, ] <- cross_G_df
+    }
 
-  # Add a radius column to the result
-  result$radius <- radii
+    # Add a radius column to the result
+    result$radius <- radii
 
-  # Plot
-  if (plot_image) {
-    fig <- plot_cross_G_gradient3D(result, reference_cell_type, target_cell_type)
-    show(fig)
-  }
+    # Plot
+    if (plot_image) {
+        fig <- plot_cross_G_gradient3D(
+            result,
+            reference_cell_type,
+            target_cell_type
+        )
+        show(fig)
+    }
 
-  return(result)
+    return(result)
 }

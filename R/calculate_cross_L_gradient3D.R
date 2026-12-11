@@ -37,37 +37,43 @@
 #'
 #' @export
 
-calculate_cross_L_gradient3D <- function(spe,
-                                         reference_cell_type,
-                                         target_cell_types,
-                                         radii,
-                                         feature_colname,
-                                         plot_image = TRUE) {
+calculate_cross_L_gradient3D <- function(
+    spe,
+    reference_cell_type,
+    target_cell_types,
+    radii,
+    feature_colname,
+    plot_image = TRUE
+) {
 
-  if (!(is.numeric(radii) && length(radii) > 1)) {
-    stop("`radii` is not a numeric vector with at least 2 values")
-  }
+    if (!(is.numeric(radii) && length(radii) > 1)) {
+        stop("`radii` is not a numeric vector with at least 2 values")
+    }
 
-  result <- data.frame(matrix(nrow = length(radii), ncol = 2 + length(target_cell_types)))
-  colnames(result) <- c("reference", "expected", target_cell_types)
+    result <- data.frame(
+        matrix(nrow = length(radii), ncol = 2 + length(target_cell_types))
+    )
+    colnames(result) <- c("reference", "expected", target_cell_types)
 
-  for (i in seq(length(radii))) {
-    cross_L_df <- calculate_cross_L3D(spe,
-                                      reference_cell_type,
-                                      target_cell_types,
-                                      radii[i],
-                                      feature_colname)
+    for (i in seq(length(radii))) {
+        cross_L_df <- calculate_cross_L3D(
+            spe,
+            reference_cell_type,
+            target_cell_types,
+            radii[i],
+            feature_colname
+        )
 
-    result[i, ] <- cross_L_df
-  }
+        result[i, ] <- cross_L_df
+    }
 
-  # Add a radius column to the result
-  result$radius <- radii
+    # Add a radius column to the result
+    result$radius <- radii
 
-  if (plot_image) {
-    fig <- plot_cross_L_gradient3D(result)
-    show(fig)
-  }
+    if (plot_image) {
+        fig <- plot_cross_L_gradient3D(result)
+        show(fig)
+    }
 
-  return(result)
+    return(result)
 }

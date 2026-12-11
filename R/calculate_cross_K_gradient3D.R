@@ -37,41 +37,47 @@
 #'
 #' @export
 
-calculate_cross_K_gradient3D <- function(spe,
-                                         reference_cell_type,
-                                         target_cell_types,
-                                         radii,
-                                         feature_colname,
-                                         plot_image = TRUE) {
+calculate_cross_K_gradient3D <- function(
+    spe,
+    reference_cell_type,
+    target_cell_types,
+    radii,
+    feature_colname,
+    plot_image = TRUE
+) {
 
-  # Check if radii input is valid
-  if (!(is.numeric(radii) && length(radii) > 1)) {
-    stop("`radii` is not a numeric vector with at least 2 values")
-  }
+    # Check if radii input is valid
+    if (!(is.numeric(radii) && length(radii) > 1)) {
+        stop("`radii` is not a numeric vector with at least 2 values")
+    }
 
-  # Set up output
-  result <- data.frame(matrix(nrow = length(radii), ncol = 2 + length(target_cell_types)))
-  colnames(result) <- c("reference", "expected", target_cell_types)
+    # Set up output
+    result <- data.frame(
+        matrix(nrow = length(radii), ncol = 2 + length(target_cell_types))
+    )
+    colnames(result) <- c("reference", "expected", target_cell_types)
 
-  # Iterate through each radii
-  for (i in seq(length(radii))) {
-    cross_K_df <- calculate_cross_K3D(spe,
-                                      reference_cell_type,
-                                      target_cell_types,
-                                      radii[i],
-                                      feature_colname)
+    # Iterate through each radii
+    for (i in seq(length(radii))) {
+        cross_K_df <- calculate_cross_K3D(
+            spe,
+            reference_cell_type,
+            target_cell_types,
+            radii[i],
+            feature_colname
+        )
 
-    result[i, ] <- cross_K_df
-  }
+        result[i, ] <- cross_K_df
+    }
 
-  # Add a radius column to the result
-  result$radius <- radii
+    # Add a radius column to the result
+    result$radius <- radii
 
-  # Plot
-  if (plot_image) {
-    fig <- plot_cross_K_gradient3D(result)
-    show(fig)
-  }
+    # Plot
+    if (plot_image) {
+        fig <- plot_cross_K_gradient3D(result)
+        show(fig)
+    }
 
-  return(result)
+    return(result)
 }

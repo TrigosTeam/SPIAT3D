@@ -33,47 +33,56 @@
 #'
 #' @export
 
-calculate_cross_G3D <- function(spe,
-                                reference_cell_type,
-                                target_cell_type,
-                                radius,
-                                feature_colname) {
+calculate_cross_G3D <- function(
+    spe,
+    reference_cell_type,
+    target_cell_type,
+    radius,
+    feature_colname
+) {
 
-  ### Calculate the observed cross_G
-  # Get the number of target cells in the radius around each reference cell
-  neighbourhood_counts_df <- calculate_neighbourhood_counts3D(spe,
-                                                              reference_cell_type,
-                                                              target_cell_type,
-                                                              radius,
-                                                              feature_colname)
+    ### Calculate the observed cross_G
+    # Get the number of target cells in the radius around each reference cell
+    neighbourhood_counts_df <- calculate_neighbourhood_counts3D(
+        spe,
+        reference_cell_type,
+        target_cell_type,
+        radius,
+        feature_colname
+    )
 
-  reference_target_interactions <- neighbourhood_counts_df[[target_cell_type]]
+    reference_target_interactions <- neighbourhood_counts_df[[target_cell_type]]
 
-  # cross_G: essentially the proportion of reference cells with at least 1 target cell within the chosen radius.
-  observed_cross_G <- sum(reference_target_interactions != 0) / length(reference_target_interactions)
+    # cross_G: essentially the proportion of reference cells with at least 1
+    # target cell within the chosen radius.
+    observed_cross_G <- sum(reference_target_interactions != 0) /
+        length(reference_target_interactions)
 
-  ### Calculate the expected cross_G
-  # Get rough dimensions of the window the points are in
-  spe_coords <- data.frame(spatialCoords(spe))
+    ### Calculate the expected cross_G
+    # Get rough dimensions of the window the points are in
+    spe_coords <- data.frame(spatialCoords(spe))
 
-  length <- (max(spe_coords$Cell.X.Position) - min(spe_coords$Cell.X.Position))
-  width  <- (max(spe_coords$Cell.Y.Position) - min(spe_coords$Cell.Y.Position))
-  height <- (max(spe_coords$Cell.Z.Position) - min(spe_coords$Cell.Z.Position))
+    length <- max(spe_coords$Cell.X.Position) - min(spe_coords$Cell.X.Position)
+    width  <- max(spe_coords$Cell.Y.Position) - min(spe_coords$Cell.Y.Position)
+    height <- max(spe_coords$Cell.Z.Position) - min(spe_coords$Cell.Z.Position)
 
-  # Get volume of the window the cells are in
-  volume <- length * width * height
+    # Get volume of the window the cells are in
+    volume <- length * width * height
 
-  # Get the number of target cells
-  n_target_cells <- sum(spe[[feature_colname]] == target_cell_type)
+    # Get the number of target cells
+    n_target_cells <- sum(spe[[feature_colname]] == target_cell_type)
 
-  # Get target_cell_type intensity (density)
-  target_cell_type_intensity <- n_target_cells / volume
+    # Get target_cell_type intensity (density)
+    target_cell_type_intensity <- n_target_cells / volume
 
-  # Apply formula
-  expected_cross_G <- 1 - exp(-1 * target_cell_type_intensity * (4 / 3) * pi * radius^3)
+    # Apply formula
+    expected_cross_G <-
+        1 - exp(-1 * target_cell_type_intensity * (4 / 3) * pi * radius^3)
 
-  result <- data.frame(observed_cross_G = observed_cross_G,
-                       expected_cross_G = expected_cross_G)
+    result <- data.frame(
+        observed_cross_G = observed_cross_G,
+        expected_cross_G = expected_cross_G
+    )
 
-  return(result)
+    return(result)
 }

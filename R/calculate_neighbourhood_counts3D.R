@@ -32,22 +32,27 @@
 #'
 #' @export
 
-calculate_neighbourhood_counts3D <- function(spe,
-                                             reference_cell_type,
-                                             target_cell_types,
-                                             radius,
-                                             feature_colname) {
+calculate_neighbourhood_counts3D <- function(
+    spe,
+    reference_cell_type,
+    target_cell_types,
+    radius,
+    feature_colname
+) {
 
 
     # Check input parameters
     if (!is(spe, "SpatialExperiment")) {
         stop("`spe` is not a SpatialExperiment object.")
     }
-    # Check if there are empty strings or string of only spaces in 'cell_types_of_interest'
+    # Check if there are empty strings or string of only spaces in
+    # 'cell_types_of_interest'
     if (length(spe[[feature_colname]][trimws(spe[[feature_colname]]) == ""]) > 0) {
         stop("spe cannot contain cell types that are an empty string or a string of only spaces.")
     }
-    if (!(is.character(reference_cell_type) && length(reference_cell_type) == 1)) {
+    if (!(is.character(reference_cell_type) &&
+        length(reference_cell_type) == 1)
+    ) {
         stop("`reference_cell_type` is not a character.")
     }
     if (!is.character(target_cell_types)) {
@@ -72,7 +77,7 @@ calculate_neighbourhood_counts3D <- function(spe,
     unknown_cell_types <- setdiff(target_cell_types, spe[[feature_colname]])
     if (length(unknown_cell_types) != 0) {
         warning("The following cell types in target_cell_types are not found in the spe object:\n   ",
-                      paste(unknown_cell_types, collapse = ", "))
+            paste(unknown_cell_types, collapse = ", "))
     }
 
     if (is.null(spe[["Cell.ID"]])) {
@@ -84,9 +89,12 @@ calculate_neighbourhood_counts3D <- function(spe,
     spe_coords <- data.frame(spatialCoords(spe))
 
     # Get reference_cell_type coords
-    reference_cell_type_coords <- spe_coords[spe[[feature_colname]] == reference_cell_type, ]
+    reference_cell_type_coords <-
+        spe_coords[spe[[feature_colname]] == reference_cell_type, ]
 
-    result <- data.frame(ref_cell_id = spe$Cell.ID[spe[[feature_colname]] == reference_cell_type])
+    result <- data.frame(
+        ref_cell_id = spe$Cell.ID[spe[[feature_colname]] == reference_cell_type]
+    )
 
     for (target_cell_type in target_cell_types) {
 
@@ -96,13 +104,16 @@ calculate_neighbourhood_counts3D <- function(spe,
         }
 
         ## Get target_cell_type coords
-        target_cell_type_coords <- spe_coords[spe[[feature_colname]] == target_cell_type, ]
+        target_cell_type_coords <-
+            spe_coords[spe[[feature_colname]] == target_cell_type, ]
 
         ## Determine number of target cells specified distance for each reference cell
-        ref_tar_result <- frNN(target_cell_type_coords,
-                               eps = radius,
-                               query = reference_cell_type_coords,
-                               sort = FALSE)
+        ref_tar_result <- frNN(
+            target_cell_type_coords,
+            eps = radius,
+            query = reference_cell_type_coords,
+            sort = FALSE
+        )
 
         n_targets <- rapply(ref_tar_result$id, length)
 

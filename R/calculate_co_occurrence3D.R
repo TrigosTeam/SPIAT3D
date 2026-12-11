@@ -34,65 +34,93 @@
 #'
 #' @export
 
-calculate_co_occurrence3D <- function(spe,
-                                      reference_cell_type,
-                                      target_cell_types,
-                                      radius,
-                                      feature_colname) {
+calculate_co_occurrence3D <- function(
+        spe,
+        reference_cell_type,
+        target_cell_types,
+        radius,
+        feature_colname
+) {
 
-  result <- data.frame(reference = reference_cell_type)
+    result <- data.frame(reference = reference_cell_type)
 
-  # Get all cell types in spe
-  all_cell_types <- unique(spe[[feature_colname]])
+    # Get all cell types in spe
+    all_cell_types <- unique(spe[[feature_colname]])
 
-  neighbourhood_counts_df <- calculate_neighbourhood_counts3D(spe,
-                                                              reference_cell_type,
-                                                              all_cell_types,
-                                                              radius,
-                                                              feature_colname)
+    neighbourhood_counts_df <- calculate_neighbourhood_counts3D(
+        spe,
+        reference_cell_type,
+        all_cell_types,
+        radius,
+        feature_colname
+    )
 
-  neighbourhood_counts_df$total <- rowSums(neighbourhood_counts_df[, -1], na.rm = TRUE)
+    neighbourhood_counts_df$total <- rowSums(
+        neighbourhood_counts_df[, -1],
+        na.rm = TRUE
+    )
 
-  # Get total number of cells in radius around reference cell type
-  n_cells_in_reference_cell_type_radius <- sum(neighbourhood_counts_df$total)
+    # Get total number of cells in radius around reference cell type
+    n_cells_in_reference_cell_type_radius <- sum(neighbourhood_counts_df$total)
 
-  # Get total number of cells in radius around all cell types
-  n_cells_in_all_cell_type_radius <- frNN(spatialCoords(spe),
-                                          eps = radius,
-                                          query = spatialCoords(spe),
-                                          sort = FALSE)
-  n_cells_in_all_cell_type_radius <- sum(rapply(n_cells_in_all_cell_type_radius$id, base::length))
+    # Get total number of cells in radius around all cell types
+    n_cells_in_all_cell_type_radius <- frNN(
+        spatialCoords(spe),
+        eps = radius,
+        query = spatialCoords(spe),
+        sort = FALSE
+    )
+    n_cells_in_all_cell_type_radius <- sum(
+        rapply(
+            n_cells_in_all_cell_type_radius$id,
+            base::length
+        )
+    )
 
-  for (target_cell_type in target_cell_types) {
+    for (target_cell_type in target_cell_types) {
 
-    # Account for case where not enough target cells in the data
-    if (sum(spe[[feature_colname]] == target_cell_type) <= 1) {
-      result[[target_cell_type]] <- NA
-      next
+        # Account for case where not enough target cells in the data
+        if (sum(spe[[feature_colname]] == target_cell_type) <= 1) {
+            result[[target_cell_type]] <- NA
+            next
+        }
+
+        # Get total number of target cells in radius around reference cell type
+        n_target_cells_in_reference_cell_type_radius <-
+            sum(neighbourhood_counts_df[[target_cell_type]])
+
+        # Get proportion of target cells in radius around reference cell type
+        target_cell_type_proportion_in_reference_cell_type_radius <-
+            n_target_cells_in_reference_cell_type_radius /
+            n_cells_in_reference_cell_type_radius
+
+        # Get total number of target cells in radius around all cell types
+        n_target_cells_in_all_cell_type_radius <- frNN(
+            spatialCoords(spe)[spe[[feature_colname]] == target_cell_type, ],
+            eps = radius,
+            query = spatialCoords(spe),
+            sort = FALSE
+        )
+        n_target_cells_in_all_cell_type_radius <- sum(
+            rapply(
+                n_target_cells_in_all_cell_type_radius$id,
+                base::length
+            )
+        )
+
+        # Get proportion of target cells in radius around all cell types
+        target_cell_type_proportion_in_all_cell_type_radius <-
+            n_target_cells_in_all_cell_type_radius /
+            n_cells_in_all_cell_type_radius
+
+        # Get co-occurence value for target cell type
+        target_cell_type_co_occurrence <-
+            target_cell_type_proportion_in_reference_cell_type_radius /
+            target_cell_type_proportion_in_all_cell_type_radius
+
+        # Add to result data frame
+        result[[target_cell_type]] <- target_cell_type_co_occurrence
     }
 
-    # Get total number of target cells in radius around reference cell type
-    n_target_cells_in_reference_cell_type_radius <- sum(neighbourhood_counts_df[[target_cell_type]])
-
-    # Get proportion of target cells in radius around reference cell type
-    target_cell_type_proportion_in_reference_cell_type_radius <- n_target_cells_in_reference_cell_type_radius / n_cells_in_reference_cell_type_radius
-
-    # Get total number of target cells in radius around all cell types
-    n_target_cells_in_all_cell_type_radius <- frNN(spatialCoords(spe)[spe[[feature_colname]] == target_cell_type, ],
-                                                   eps = radius,
-                                                   query = spatialCoords(spe),
-                                                   sort = FALSE)
-    n_target_cells_in_all_cell_type_radius <- sum(rapply(n_target_cells_in_all_cell_type_radius$id, base::length))
-
-    # Get proportion of target cells in radius around all cell types
-    target_cell_type_proportion_in_all_cell_type_radius <- n_target_cells_in_all_cell_type_radius / n_cells_in_all_cell_type_radius
-
-    # Get co-occurence value for target cell type
-    target_cell_type_co_occurrence <- target_cell_type_proportion_in_reference_cell_type_radius / target_cell_type_proportion_in_all_cell_type_radius
-
-    # Add to result data frame
-    result[[target_cell_type]] <- target_cell_type_co_occurrence
-  }
-
-  return(result)
+    return(result)
 }

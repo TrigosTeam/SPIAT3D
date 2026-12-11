@@ -59,18 +59,21 @@
 #'
 #' @export
 
-calculate_minimum_distances_to_clusters3D <- function(spe,
-                                                      cell_types_inside_cluster,
-                                                      cell_types_outside_cluster,
-                                                      cluster_colname,
-                                                      feature_colname,
-                                                      plot_image = TRUE) {
+calculate_minimum_distances_to_clusters3D <- function(
+    spe,
+    cell_types_inside_cluster,
+    cell_types_outside_cluster,
+    cluster_colname,
+    feature_colname,
+    plot_image = TRUE
+) {
 
     # Check input parameters
     if (!is(spe, "SpatialExperiment")) {
         stop("`spe` is not a SpatialExperiment object.")
     }
-    # Check if there are empty strings or string of only spaces in 'cell_types_of_interest'
+    # Check if there are empty strings or string of only spaces in
+    # 'cell_types_of_interest'
     if (length(spe[[feature_colname]][trimws(spe[[feature_colname]]) == ""]) > 0) {
         stop("spe cannot contain cell types that are an empty string or a string of only spaces.")
     }
@@ -81,7 +84,9 @@ calculate_minimum_distances_to_clusters3D <- function(spe,
         stop("`cell_types_outside_cluster` is not a character vector.")
     }
     if (!is.character(cluster_colname)) {
-        stop("`cluster_colname` is not a character. This should be 'alpha_hull_cluster', 'dbscan_cluster', or 'grid_based_cluster', depending on the chosen method.")
+        stop("`cluster_colname` is not a character. This should be:\n",
+            "'alpha_hull_cluster', 'dbscan_cluster', or 'grid_based_cluster', ",
+            "depending on the chosen method.")
     }
     if (is.null(spe[[cluster_colname]])) {
         stop("No column called ", cluster_colname, " found in spe object.")
@@ -102,7 +107,8 @@ calculate_minimum_distances_to_clusters3D <- function(spe,
         spe$Cell.ID <- paste("Cell", seq(ncol(spe)), sep = "_")
     }
 
-    ## For each cell type outside clusters, get their set of coords. These exclude cell types in clusters
+    ## For each cell type outside clusters, get their set of coords. These
+    ## exclude cell types in clusters
     spe_coords <- spatialCoords(spe)
 
     # Cells outside cluster have a cluster number of 0 (i.e. they are not in a cluster)
@@ -110,10 +116,12 @@ calculate_minimum_distances_to_clusters3D <- function(spe,
 
     cell_types_outside_cluster_coords <- list()
     for (cell_type in cell_types_outside_cluster) {
-        cell_types_outside_cluster_coords[[cell_type]] <- spatialCoords(spe_outside_cluster)[spe_outside_cluster[[feature_colname]] == cell_type, ]
+        cell_types_outside_cluster_coords[[cell_type]] <-
+            spatialCoords(spe_outside_cluster)[spe_outside_cluster[[feature_colname]] == cell_type, ]
     }
 
-    ## For each cluster, determine the minimum distance of each outside_cell_type
+    ## For each cluster, determine the minimum distance of each
+    ## outside_cell_type
     result <- vector()
 
     # Get number of clusters
@@ -121,20 +129,28 @@ calculate_minimum_distances_to_clusters3D <- function(spe,
 
     for (i in seq(n_clusters)) {
         # Get coordinates of cells inside current cluster
-        cluster_coords <- spe_coords[spe[[cluster_colname]] == i & spe[[feature_colname]] %in% cell_types_inside_cluster, ]
+        cluster_coords <-
+            spe_coords[spe[[cluster_colname]] == i & spe[[feature_colname]] %in% cell_types_inside_cluster, ]
+
         # Get cell types of cells inside current cluster
-        cluster_cell_types <- spe[["Cell.Type"]][spe[[cluster_colname]] == i & spe[[feature_colname]] %in% cell_types_inside_cluster]
+        cluster_cell_types <-
+            spe[["Cell.Type"]][spe[[cluster_colname]] == i & spe[[feature_colname]] %in% cell_types_inside_cluster]
+
         # Get ids of cells inside current cluster
-        cluster_cell_ids <- spe[["Cell.ID"]][spe[[cluster_colname]] == i & spe[[feature_colname]] %in% cell_types_inside_cluster]
+        cluster_cell_ids <-
+            spe[["Cell.ID"]][spe[[cluster_colname]] == i & spe[[feature_colname]] %in% cell_types_inside_cluster]
 
         for (outside_cell_type in cell_types_outside_cluster) {
             # Get coordinates of cells outside of any cluster
-            curr_cell_type_coords <- cell_types_outside_cluster_coords[[outside_cell_type]]
+            curr_cell_type_coords <-
+                cell_types_outside_cluster_coords[[outside_cell_type]]
 
             # Get minimum distances of each cell outside of any cluster to current cluster
-            all_closest <- nn2(data = cluster_coords,
-                               query = curr_cell_type_coords,
-                               k = 1)
+            all_closest <- nn2(
+                data = cluster_coords,
+                query = curr_cell_type_coords,
+                k = 1
+            )
 
             local_dist_mins <- data.frame(
                 cluster_number = i,

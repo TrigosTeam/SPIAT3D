@@ -38,37 +38,43 @@
 #'
 #' @export
 
-calculate_fast_co_occurrence_gradient3D <- function(spe,
-                                                    reference_cell_type,
-                                                    target_cell_types,
-                                                    radii,
-                                                    feature_colname,
-                                                    plot_image = TRUE) {
+calculate_fast_co_occurrence_gradient3D <- function(
+    spe,
+    reference_cell_type,
+    target_cell_types,
+    radii,
+    feature_colname,
+    plot_image = TRUE
+) {
 
-  if (!(is.numeric(radii) && length(radii) > 1)) {
-    stop("`radii` is not a numeric vector with at least 2 values")
-  }
+    if (!(is.numeric(radii) && length(radii) > 1)) {
+        stop("`radii` is not a numeric vector with at least 2 values")
+    }
 
-  result <- data.frame(matrix(nrow = length(radii), ncol = length(target_cell_types) + 1))
-  colnames(result) <- c("reference", target_cell_types)
+    result <- data.frame(
+        matrix(nrow = length(radii), ncol = length(target_cell_types) + 1)
+    )
+    colnames(result) <- c("reference", target_cell_types)
 
-  for (i in seq(length(radii))) {
-    fast_co_occurrence_df <- calculate_fast_co_occurrence3D(spe,
-                                                            reference_cell_type,
-                                                            target_cell_types,
-                                                            radii[i],
-                                                            feature_colname)
+    for (i in seq(length(radii))) {
+        fast_co_occurrence_df <- calculate_fast_co_occurrence3D(
+            spe,
+            reference_cell_type,
+            target_cell_types,
+            radii[i],
+            feature_colname
+        )
 
-    result[i, ] <- fast_co_occurrence_df
-  }
+        result[i, ] <- fast_co_occurrence_df
+    }
 
-  # Add a radius column to the result
-  result$radius <- radii
+    # Add a radius column to the result
+    result$radius <- radii
 
-  if (plot_image) {
-    fig <- plot_fast_co_occurrence_gradient3D(result)
-    show(fig)
-  }
+    if (plot_image) {
+        fig <- plot_fast_co_occurrence_gradient3D(result)
+        show(fig)
+    }
 
-  return(result)
+    return(result)
 }

@@ -37,42 +37,56 @@
 #'
 #' @export
 
-calculate_neighbourhood_entropy_gradient3D <- function(spe,
-                                                       reference_cell_type,
-                                                       target_cell_types,
-                                                       radii,
-                                                       feature_colname,
-                                                       plot_image = TRUE) {
+calculate_neighbourhood_entropy_gradient3D <- function(
+    spe,
+    reference_cell_type,
+    target_cell_types,
+    radii,
+    feature_colname,
+    plot_image = TRUE
+) {
 
-  # Check radii input
-  if (!(is.numeric(radii) && length(radii) > 1)) {
-    stop("`radii` is not a numeric vector with at least 2 values")
-  }
+    # Check radii input
+    if (!(is.numeric(radii) && length(radii) > 1)) {
+        stop("`radii` is not a numeric vector with at least 2 values")
+    }
 
-  # Set up output
-  result <- data.frame(matrix(nrow = length(radii), ncol = length(target_cell_types)))
-  colnames(result) <- target_cell_types
+    # Set up output
+    result <- data.frame(
+        matrix(nrow = length(radii), ncol = length(target_cell_types))
+    )
+    colnames(result) <- target_cell_types
 
-  # Iterate through each radii
-  for (i in seq(length(radii))) {
-    neighbourhood_entropy_df <- calculate_neighbourhood_entropy3D(spe,
-                                                                  reference_cell_type,
-                                                                  target_cell_types,
-                                                                  radii[i],
-                                                                  feature_colname)
+    # Iterate through each radii
+    for (i in seq(length(radii))) {
+        neighbourhood_entropy_df <- calculate_neighbourhood_entropy3D(
+            spe,
+            reference_cell_type,
+            target_cell_types,
+            radii[i],
+            feature_colname
+        )
 
-    if (is.null(neighbourhood_entropy_df)) return(NULL)
+        if (is.null(neighbourhood_entropy_df)) return(NULL)
 
-    result[i, ] <- apply(neighbourhood_entropy_df[ , paste(target_cell_types, "_entropy", sep = "")], 2, mean, na.rm = TRUE)
-  }
+        result[i, ] <- apply(
+            neighbourhood_entropy_df[ , paste(target_cell_types, "_entropy", sep = "")],
+            2,
+            mean,
+            na.rm = TRUE
+        )
+    }
 
-  # Add a radius column to the result
-  result$radius <- radii
+    # Add a radius column to the result
+    result$radius <- radii
 
-  if (plot_image) {
-    fig <- plot_neighbourhood_entropy_gradient3D(result, reference_cell_type)
-    show(fig)
-  }
+    if (plot_image) {
+        fig <- plot_neighbourhood_entropy_gradient3D(
+            result,
+            reference_cell_type
+        )
+        show(fig)
+    }
 
-  return(result)
+    return(result)
 }

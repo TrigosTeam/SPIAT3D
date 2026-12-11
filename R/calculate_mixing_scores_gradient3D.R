@@ -37,49 +37,55 @@
 #'
 #' @export
 
-calculate_mixing_scores_gradient3D <- function(spe,
-                                               reference_cell_type,
-                                               target_cell_type,
-                                               radii,
-                                               feature_colname,
-                                               plot_image = TRUE) {
+calculate_mixing_scores_gradient3D <- function(
+    spe,
+    reference_cell_type,
+    target_cell_type,
+    radii,
+    feature_colname,
+    plot_image = TRUE
+) {
 
-  # Check radii input
-  if (!(is.numeric(radii) && length(radii) > 1)) {
-    stop("`radii` is not a numeric vector with at least 2 values")
-  }
+    # Check radii input
+    if (!(is.numeric(radii) && length(radii) > 1)) {
+        stop("`radii` is not a numeric vector with at least 2 values")
+    }
 
-  # Set up output
-  result <- data.frame(matrix(nrow = length(radii), ncol = 8))
-  colnames(result) <- c("ref_cell_type",
-                        "tar_cell_type",
-                        "n_ref_cells",
-                        "n_tar_cells",
-                        "n_ref_tar_interactions",
-                        "n_ref_ref_interactions",
-                        "mixing_score",
-                        "normalised_mixing_score")
+    # Set up output
+    result <- data.frame(matrix(nrow = length(radii), ncol = 8))
+    colnames(result) <- c(
+        "ref_cell_type",
+        "tar_cell_type",
+        "n_ref_cells",
+        "n_tar_cells",
+        "n_ref_tar_interactions",
+        "n_ref_ref_interactions",
+        "mixing_score",
+        "normalised_mixing_score"
+    )
 
-  # Iterate through each radius
-  for (i in seq(length(radii))) {
-    mixing_scores <- calculate_mixing_scores3D(spe,
-                                               reference_cell_type,
-                                               target_cell_type,
-                                               radii[i],
-                                               feature_colname)
+    # Iterate through each radius
+    for (i in seq(length(radii))) {
+        mixing_scores <- calculate_mixing_scores3D(
+            spe,
+            reference_cell_type,
+            target_cell_type,
+            radii[i],
+            feature_colname
+        )
 
-    result[i, ] <- mixing_scores
-  }
+        result[i, ] <- mixing_scores
+    }
 
-  # Add a radius column to the result
-  result$radius <- radii
+    # Add a radius column to the result
+    result$radius <- radii
 
-  if (plot_image) {
-    fig1 <- plot_mixing_scores_gradient3D(result, "NMS")
-    fig2 <- plot_mixing_scores_gradient3D(result, "MS")
-    combined_fig <- plot_grid(fig1, fig2, nrow = 2)
-    show(combined_fig)
-  }
+    if (plot_image) {
+        fig1 <- plot_mixing_scores_gradient3D(result, "NMS")
+        fig2 <- plot_mixing_scores_gradient3D(result, "MS")
+        combined_fig <- plot_grid(fig1, fig2, nrow = 2)
+        show(combined_fig)
+    }
 
-  return(result)
+    return(result)
 }

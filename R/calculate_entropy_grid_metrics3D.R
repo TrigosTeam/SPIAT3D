@@ -37,35 +37,43 @@
 #'
 #' @export
 
-calculate_entropy_grid_metrics3D <- function(spe,
-                                             n_splits,
-                                             cell_types_of_interest,
-                                             feature_colname,
-                                             plot_image = TRUE) {
+calculate_entropy_grid_metrics3D <- function(
+    spe,
+    n_splits,
+    cell_types_of_interest,
+    feature_colname,
+    plot_image = TRUE
+) {
 
     # Check input parameters
     if (!is(spe, "SpatialExperiment")) {
         stop("`spe` is not a SpatialExperiment object.")
     }
-    # Check if there are empty strings or string of only spaces in 'cell_types_of_interest'
+    # Check if there are empty strings or string of only spaces in
+    # 'cell_types_of_interest'
     if (length(spe[[feature_colname]][trimws(spe[[feature_colname]]) == ""]) > 0) {
         stop("spe cannot contain cell types that are an empty string or a string of only spaces.")
     }
-    if (!(is.integer(n_splits) && length(n_splits) == 1 || (is.numeric(n_splits) && length(n_splits) == 1 && n_splits > 0 && n_splits%%1 == 0))) {
+    if (!(is.integer(n_splits) && length(n_splits) == 1 ||
+        (is.numeric(n_splits) && length(n_splits) == 1 &&
+        n_splits > 0 &&
+        n_splits%%1 == 0))
+    ) {
         stop("`n_splits` is not a positive integer.")
     }
     ## Check cell_types_of_interest are found in the spe object
-    unknown_cell_types <- setdiff(cell_types_of_interest, spe[[feature_colname]])
+    unknown_cell_types <-
+        setdiff(cell_types_of_interest, spe[[feature_colname]])
     if (length(unknown_cell_types) != 0) {
         warning("The following cell types in cell_types_of_interest are not found in the spe object:\n   ",
-                      paste(unknown_cell_types, collapse = ", "))
+            paste(unknown_cell_types, collapse = ", "))
         return(NULL)
     }
     ## If cell types have been chosen, check they are found in the spe object
     unknown_cell_types <- setdiff(cell_types_of_interest, unique(spe[[feature_colname]]))
     if (length(unknown_cell_types) != 0) {
         warning("The following cell types in cell_types_of_interest are not found in the spe object:\n   ",
-                      paste(unknown_cell_types, collapse = ", "))
+            paste(unknown_cell_types, collapse = ", "))
         return(NULL)
     }
     if (!is.character(feature_colname)) {
@@ -98,7 +106,9 @@ calculate_entropy_grid_metrics3D <- function(spe,
 
     ## Use proportion data frame to get entropy
     calculate_entropy <- function(x) {
-        entropy <- -1 * sum(x * ifelse(is.infinite(log(x, 2)), 0, log(x, 2))) / log(length(x), 2)
+        entropy <- -1 * sum(x * ifelse(is.infinite(log(x, 2)), 0, log(x, 2))) /
+            log(length(x), 2)
+
         return(entropy)
     }
     result$entropy <- apply(df_props, 1, calculate_entropy)

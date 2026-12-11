@@ -39,24 +39,29 @@
 #'
 #' @export
 
-calculate_minimum_distances_between_cell_types3D <- function(spe,
-                                                             cell_types_of_interest = NULL,
-                                                             feature_colname,
-                                                             show_summary = TRUE,
-                                                             plot_image = TRUE) {
+calculate_minimum_distances_between_cell_types3D <- function(
+    spe,
+    cell_types_of_interest = NULL,
+    feature_colname,
+    show_summary = TRUE,
+    plot_image = TRUE
+) {
 
     # Check input parameters
     if (!is(spe, "SpatialExperiment")) {
         stop("`spe` is not a SpatialExperiment object.")
     }
-    # Check if there are empty strings or string of only spaces in 'cell_types_of_interest'
+    # Check if there are empty strings or string of only spaces in
+    # 'cell_types_of_interest'
     if (length(spe[[feature_colname]][trimws(spe[[feature_colname]]) == ""]) > 0) {
         stop("spe cannot contain cell types that are an empty string or a string of only spaces.")
     }
     if (ncol(spe) < 2) {
         stop("There must be at least two cells in spe.")
     }
-    if (!(is.null(cell_types_of_interest) || is.character(cell_types_of_interest))) {
+    if (!(is.null(cell_types_of_interest) ||
+        is.character(cell_types_of_interest))
+    ) {
         stop("`cell_types_of_interest` is not a character vector or NULL.")
     }
     if (!is.character(feature_colname)) {
@@ -83,11 +88,13 @@ calculate_minimum_distances_between_cell_types3D <- function(spe,
     # Subset spe to only contain the cells of interest
     if (!is.null(cell_types_of_interest)) {
 
-        ## If cell types have been chosen, check they are found in the spe object
-        unknown_cell_types <- setdiff(cell_types_of_interest, spe[[feature_colname]])
+        ## If cell types have been chosen, check they are found in the spe
+        ## object
+        unknown_cell_types <-
+            setdiff(cell_types_of_interest, spe[[feature_colname]])
         if (length(unknown_cell_types) != 0) {
             warning("The following cell types in cell_types_of_interest are not found in the spe object:\n   ",
-                          paste(unknown_cell_types, collapse = ", "))
+                paste(unknown_cell_types, collapse = ", "))
         }
 
         spe <- spe[ , spe[[feature_colname]] %in% cell_types_of_interest]
@@ -100,7 +107,8 @@ calculate_minimum_distances_between_cell_types3D <- function(spe,
     # Create a list containing the cell IDs of each cell type
     cell_type_ids <- list()
     for (cell_type in cell_types_of_interest) {
-        cell_type_ids[[cell_type]] <- as.character(spe$Cell.ID[spe[[feature_colname]] == cell_type])
+        cell_type_ids[[cell_type]] <-
+            as.character(spe$Cell.ID[spe[[feature_colname]] == cell_type])
     }
 
     # Get spe coords
@@ -109,7 +117,11 @@ calculate_minimum_distances_between_cell_types3D <- function(spe,
     # Get different possible cell type combinations
     # Each row represents a combination
     # If a row is [1 , 2], then we are comparing cell type 1 and cell type 2
-    permu <- permutations(base::length(cell_types_of_interest), 2, repeats.allowed = TRUE)
+    permu <- permutations(
+        base::length(cell_types_of_interest),
+        2,
+        repeats.allowed = TRUE
+    )
 
     result <- data.frame()
 
@@ -118,8 +130,18 @@ calculate_minimum_distances_between_cell_types3D <- function(spe,
         cell_type2 <- cell_types_of_interest[permu[i, 2]]
 
         # Don't have one of the cells
-        if (sum(spe[[feature_colname]] == cell_type1) == 0 || sum(spe[[feature_colname]] == cell_type2) == 0) {
-            result <- rbind(result, data.frame(ref_cell_id = NA, ref_cell_type = cell_type1, nearest_cell_id = NA, nearest_cell_type = cell_type2, distance = NA))
+        if (sum(spe[[feature_colname]] == cell_type1) == 0 ||
+            sum(spe[[feature_colname]] == cell_type2) == 0) {
+            result <- rbind(
+                result,
+                data.frame(
+                    ref_cell_id = NA,
+                    ref_cell_type = cell_type1,
+                    nearest_cell_id = NA,
+                    nearest_cell_type = cell_type2,
+                    distance = NA
+                )
+            )
             next
         }
 
@@ -130,28 +152,46 @@ calculate_minimum_distances_between_cell_types3D <- function(spe,
         # Find all of closest points
         # For each cell of cell_type1, find the closest cell of cell_type2
         if (cell_type1 != cell_type2) {
-            nearest_neighbours <- nn2(data = cell_type2_coords,
-                                      query = cell_type1_coords,
-                                      k = 1)
+            nearest_neighbours <- nn2(
+                data = cell_type2_coords,
+                query = cell_type1_coords,
+                k = 1
+            )
         }
         # If we are comparing the same cell_type, and there is only one of this cell type, move on
         else if (nrow(cell_type1_coords) == 1) {
-            warning("There is only 1 '", cell_type1, "' cell in your data. It has no nearest neighbour of the same cell type.", sep = "")
-            result <- rbind(result, data.frame(ref_cell_id = NA, ref_cell_type = cell_type1, nearest_cell_id = NA, nearest_cell_type = cell_type2, distance = NA))
+            warning("There is only 1 '", cell_type1, "' cell in your data. It has no nearest neighbour of the same cell type.")
+            result <- rbind(
+                result,
+                data.frame(
+                    ref_cell_id = NA,
+                    ref_cell_type = cell_type1,
+                    nearest_cell_id = NA,
+                    nearest_cell_type = cell_type2,
+                    distance = NA
+                )
+            )
             next
         }
         # If we are comparing the same cell_type, use the second closest neighbour
         else {
-            nearest_neighbours <- nn2(data = cell_type2_coords,
-                                      query = cell_type1_coords,
-                                      k = 2)
+            nearest_neighbours <- nn2(
+                data = cell_type2_coords,
+                query = cell_type1_coords,
+                k = 2
+            )
 
             # Get cell IDs and distances
-            nearest_neighbours[['nn.idx']] <- nearest_neighbours[['nn.idx']][ , 2]
-            nearest_neighbours[['nn.dists']] <- nearest_neighbours[['nn.dists']][ , 2]
+            nearest_neighbours[['nn.idx']] <-
+                nearest_neighbours[['nn.idx']][ , 2]
+
+            nearest_neighbours[['nn.dists']] <-
+                nearest_neighbours[['nn.dists']][ , 2]
         }
 
-        # Create the data frame containing the chosen cells and their ids, as well as the nearest cell to them and their ids, and the distance between
+        # Create the data frame containing the chosen cells and their ids, as
+        # well as the nearest cell to them and their ids, and the distance
+        # between
         df <- data.frame(
             ref_cell_id = cell_type_ids[[cell_type1]],
             ref_cell_type = cell_type1,
@@ -163,7 +203,8 @@ calculate_minimum_distances_between_cell_types3D <- function(spe,
     }
 
     # Add cell pair column
-    result$pair <- paste(result$ref_cell_type, result$nearest_cell_type,sep = "/")
+    result$pair <-
+        paste(result$ref_cell_type, result$nearest_cell_type,sep = "/")
 
     # Print summary
     if (show_summary) {
