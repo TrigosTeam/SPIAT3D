@@ -7,10 +7,10 @@ Authors@R: c(person("David", "Le", email="david.le@petermac.org",
     person("L'Oréal-UNESCO For Women in Science", role = "fnd"),
     person("Prostate Cancer Foundation TACTICAL Award", role = "fnd"),
     person("National Computational Merit Allocation Scheme", role = "fnd"))
-Description: SPIAT-3D has a diverse range of spatial metrics which use the 
-              x, y, z and cell type identity of each cell to analyse 3D spatial 
-              tissue data. Includes 3D cell colocalization metrics, spatial 
-              heterogeneity metrics and clustering algorithms.
+Description: SPIAT-3D has a diverse range of spatial metrics which use the x, y, 
+    z and cell type identity of each cell to analyse 3D spatial tissue data. 
+    Includes 3D cell colocalization metrics, spatial heterogeneity metrics and 
+    clustering algorithms.
 License: MIT + file LICENSE
 biocViews: Software, Technology, Spatial, Clustering
 Encoding: UTF-8
@@ -35,7 +35,7 @@ Imports:
     utils,
     viridis
 Remotes:
-    davele23/alphashape3d-lite
+    davele23/alphashape3dlite
 URL: https://github.com/TrigosTeam/SPIAT3D, https://trigosteam.github.io/SPIAT3D/
 Suggests: 
     knitr,
