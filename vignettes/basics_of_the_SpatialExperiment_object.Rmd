@@ -91,12 +91,11 @@ cell_types <- spe$cell_type
 head(cell_types)
 
 # Getting the metadata
-spe_metadata <- spe@metadata
+spe_metadata <- S4Vectors::metadata(spe)
 head(spe_metadata)
 
 # Getting the assay
-# This code might be wrong fyi, I'm not an expert of getting the assay
-spe_assay <- spe@assays@data[[1]]
+spe_assay <- SummarizedExperiment::assay(spe, 1)
 head(spe_assay)
 
 ```

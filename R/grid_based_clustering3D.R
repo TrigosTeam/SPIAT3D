@@ -270,7 +270,7 @@ grid_based_clustering3D <- function(spe,
     spe <- get_spe_grid_metrics3D(spe, n_splits, feature_colname)
 
     # Get grid_prism_cell_matrix from spe
-    grid_prism_cell_matrix <- spe@metadata$grid_metrics$grid_prism_cell_matrix
+    grid_prism_cell_matrix <- metadata(spe)$grid_metrics$grid_prism_cell_matrix
 
     ## Calculate proportions for each grid prism
     if (length(cell_types_of_interest) == 1) {
@@ -414,7 +414,7 @@ grid_based_clustering3D <- function(spe,
     names(result) <- paste("cluster", seq_len(length(result)), sep = "_")
 
     # Add grid_clustering result to spe metadata
-    spe@metadata[["grid_prisms"]] <- result
+    metadata(spe)[["grid_prisms"]] <- result
 
     ## Plot
     if (plot_image) {

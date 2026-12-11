@@ -96,7 +96,7 @@ get_spe_grid_metrics3D <- function(spe,
                                          y_coord = (floor(((seq(n_grid_prisms) - 1) %% (n_splits)^2) / n_splits) + 0.5) * d_col + (min_y),
                                          z_coord = (floor((seq(n_grid_prisms) - 1) / (n_splits^2)) + 0.5) * d_lay + (min_z))
 
-    spe@metadata[["grid_metrics"]] <- list("grid_prism_cell_matrix" = grid_prism_cell_matrix,
+    metadata(spe)[["grid_metrics"]] <- list("grid_prism_cell_matrix" = grid_prism_cell_matrix,
                                            "grid_prism_coordinates" = grid_prism_coordinates)
 
     return(spe)

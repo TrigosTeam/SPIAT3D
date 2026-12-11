@@ -89,7 +89,7 @@ calculate_cell_proportion_grid_metrics3D <- function(spe,
     spe <- get_spe_grid_metrics3D(spe, n_splits, feature_colname)
 
     # Get grid_prism_cell_matrix from spe
-    grid_prism_cell_matrix <- spe@metadata$grid_metrics$grid_prism_cell_matrix
+    grid_prism_cell_matrix <- metadata(spe)$grid_metrics$grid_prism_cell_matrix
 
     ## Define data frame which contains all results
     n_grid_prisms <- n_splits^3
@@ -112,7 +112,7 @@ calculate_cell_proportion_grid_metrics3D <- function(spe,
     result$proportion <- result$target / result$total
 
     # Add grid_prism_coordinates info to result
-    result <- cbind(result, spe@metadata$grid_metrics$grid_prism_coordinates)
+    result <- cbind(result, metadata(spe)$grid_metrics$grid_prism_coordinates)
 
     ## Plot
     if (plot_image) {

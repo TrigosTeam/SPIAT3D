@@ -126,7 +126,7 @@ dbscan_clustering3D <- function(spe,
         assay = matrix(data = NA, nrow = 0, ncol = nrow(df)),
         colData = df,
         spatialCoordsNames = c("Cell.X.Position", "Cell.Y.Position", "Cell.Z.Position"),
-        metadata = spe@metadata)
+        metadata = metadata(spe))
 
     ## Plot
     if (plot_image) {

@@ -16,6 +16,7 @@
 #' @importFrom plotly add_trace layout plot_ly
 #' @importFrom RANN nn2
 #' @importFrom reshape2 melt
+#' @importFrom S4Vectors metadata
 #' @importFrom SpatialExperiment spatialCoords SpatialExperiment
 #' @importFrom stats as.formula median quantile sd
 #' @importFrom SummarizedExperiment colData

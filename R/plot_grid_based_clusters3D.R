@@ -107,7 +107,7 @@ plot_grid_based_clusters3D <- function(spe_with_grid,
                             zaxis = list(title = 'z')))
 
     # Get number of grid-based clusters
-    n_grid_based_clusters <- length(spe_with_grid@metadata[["grid_prisms"]])
+    n_grid_based_clusters <- length(metadata(spe_with_grid)[["grid_prisms"]])
 
     faces <- data.frame(edge1 = c(1, 1, 1, 1, 1, 1, 8, 8, 8, 8, 8, 8),
                         edge2 = c(2, 5, 2, 3, 3, 5, 6, 4 ,7, 6, 7, 4),
@@ -117,7 +117,7 @@ plot_grid_based_clusters3D <- function(spe_with_grid,
     ## Add grid-based clusters to fig, one by one
     for (i in seq(n_grid_based_clusters)) {
 
-        grid_based_cluster <- spe_with_grid@metadata[["grid_prisms"]][[i]]
+        grid_based_cluster <- metadata(spe_with_grid)[["grid_prisms"]][[i]]
 
         for (j in seq(nrow(grid_based_cluster))) {
 

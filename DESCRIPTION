@@ -29,6 +29,7 @@ Imports:
     plotly,
     RANN,
     reshape2,
+    S4Vectors,
     SpatialExperiment,
     stats,
     SummarizedExperiment,

@@ -86,7 +86,7 @@ calculate_volume_of_clusters3D <- function(spe,
     ### 2. If cluster_colname == "alpha_hull_cluster", use the volume method found in the alphashape3d package
     if (cluster_colname == "alpha_hull_cluster") {
 
-        result$volume_by_alpha_hull <- alphashape3dlite::volume_ashape3d(spe@metadata$alpha_hull$ashape3d_object, byComponents = TRUE)
+        result$volume_by_alpha_hull <- alphashape3dlite::volume_ashape3d(metadata(spe)$alpha_hull$ashape3d_object, byComponents = TRUE)
     }
 
 
@@ -94,7 +94,7 @@ calculate_volume_of_clusters3D <- function(spe,
     if (cluster_colname == "grid_based_cluster") {
         result$volume_by_grid <- 0
         i <- 1
-        for (grid_cluster in spe@metadata$grid_prisms) {
+        for (grid_cluster in metadata(spe)$grid_prisms) {
             result[i, "volume_by_grid"] <- sum(grid_cluster$l * grid_cluster$w * grid_cluster$h)
             i <- i + 1
         }
