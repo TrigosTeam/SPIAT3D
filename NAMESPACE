@@ -56,7 +56,10 @@ export(plot_neighbourhood_entropy_gradient3D)
 export(summarise_distances_between_cell_types3D)
 export(summarise_neighbourhood_metric3D)
 importFrom(RANN,nn2)
-importFrom(S4Vectors,metadata)
+importFrom(S4Vectors,
+  "metadata<-",
+  metadata
+)
 importFrom(SpatialExperiment,
   SpatialExperiment,
   spatialCoords
