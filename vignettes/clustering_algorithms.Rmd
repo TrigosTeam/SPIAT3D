@@ -7,14 +7,14 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-```{r, include = FALSE}
+```{r setup, include = FALSE}
 knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>"
 )
 ```
 
-```{r setup}
+```{r load-package}
 library(SPIAT3D)
 ```
 
@@ -26,7 +26,7 @@ This vignette will go through each of them. Firstly, you will need 3D
 spatial data to analyse. I will be using a simulated dataset available in this
 package.
 
-```{r}
+```{r load-spatial-experiment-object}
 # Get simulated SpatialExperiment object to use as an example for analysis
 simulated_spe <- readRDS(system.file("extdata", "simulated_spe.RDS", package = "SPIAT3D"))
 
@@ -50,7 +50,7 @@ are part of the border of the alpha hull."
 Check out the image below, I'm not lying, each circle is empty and only touches 
 two points. Image from [link](https://doc.cgal.org/latest/Alpha_shapes_2/). 
 Points enclosed between the circles are part of the alpha hull itself.
-```{r out.width='60%'}
+```{r alpha-hull-clustering-concept, out.width='60%'}
 # Showing nice image to describe alpha hulls
 knitr::include_graphics("figures/alphashape.png")
 ```
@@ -61,7 +61,7 @@ alpha value can lead to more clusters with more intricate borders (but may also
 miss clusters as a result), while a large alpha value can result in fewer, 
 larger and less curved clusters.
 
-```{r}
+```{r alpha-hull-clustering}
 # Alpha hull clustering
 
 # Note that the alpha value is very sensitive, at least in this data.
@@ -101,7 +101,7 @@ of a cluster, and the minimum number of cells needed for a cluster to be called
 a cluster - some clusters may only contain 5 cells, and you might want to focus
 on the bigger clusters.
 
-```{r}
+```{r dbscan-clustering}
 # DBSCAN clusters
 dbscan_spe <- dbscan_clustering3D(
     spe = simulated_spe,
@@ -134,7 +134,7 @@ rectangular prisms that have a high proportion of cells you are interested in,
 you're gonna end up with a bunch of differently sized rectangular prisms that 
 collectively define your cluster.
 
-```{r}
+```{r grid-based-clustering}
 # Grid based clusters
 grid_based_spe <- grid_based_clustering3D(
     spe = simulated_spe,
@@ -172,7 +172,7 @@ help analyse certain aspects of the clusters. These include:
 
 
 # 1. Cell proportions of each cluster
-```{r}
+```{r cell-proportions-of-clusters}
 # Using alpha hull clusters
 cluster_cell_props <- calculate_cell_proportions_of_clusters3D(
     spe = alpha_hull_spe,
@@ -198,7 +198,7 @@ of a cluster. If the number of cluster cells found in each sphere is:
 Check out the image below. The orange cell is inside the cluster because its
 surrounded by too many red cells, the purple cell is part of the cluster border
 because its only near one red cell and the blue cell is all by itself.
-```{r out.width='50%'}
+```{r border-of-clusters-concept, out.width='50%'}
 # Showing nice image to describe how to find border of clusters
 knitr::include_graphics("figures/border_of_clusters.png")
 ```
@@ -206,7 +206,7 @@ knitr::include_graphics("figures/border_of_clusters.png")
 The threshold used is the median number of cluster cells found in all the
 spheres, as this provided a robust threshold value.
 
-```{r}
+```{r border-of-clusters}
 # Using dbscan clusters
 spe_with_border_of_clusters <- calculate_border_of_clusters3D(
     spe = dbscan_spe,
@@ -226,7 +226,7 @@ This functions calculates the distance FROM cells not in a cluster TO the
 closest cell in each cluster. This aims to quantify interactions between cluster
 and non-cluster cells. For example, it may reveal groups of immune cells in 
 close distance with a tumour cluster, or potentially show separation instead.
-```{r}
+```{r minimum-distances-to-clusters}
 # Using grid based clusters
 # For some reason, using methods::show on a facet ggplot object can show
 # several plots, but only the last plot matters.
@@ -246,7 +246,7 @@ estimate for the centre of each cluster. This might be useful as for example,
 the centre of a tumour cluster can serve as a reference point to analyse the 
 spatial relationship between surrounding structures, such as blood vessels, 
 nerves, or other organs.
-```{r}
+```{r centre-of-clusters}
 # Using dbscan clusters
 cluster_centres <- calculate_center_of_clusters3D(
     spe = dbscan_spe,
@@ -269,7 +269,7 @@ package.
 
 Another way for the grid based clustering method is to sum the volume of each
 rectangular prism that makes up each grid based cluster.
-```{r}
+```{r volume-of-clusters}
 # Using alpha hull clusters
 volume_of_alpha_hull_clusters <- calculate_volume_of_clusters3D(
     spe = alpha_hull_spe,

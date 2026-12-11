@@ -7,14 +7,14 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-```{r, include = FALSE}
+```{r setup, include = FALSE}
 knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>"
 )
 ```
 
-```{r setup}
+```{r load-package}
 library(SPIAT3D)
 ```
 
@@ -51,7 +51,7 @@ You can also include metadata - this might be extra information attached to your
 original data that you still want to keep with the SpatialExperiment object.
 This is shown in the example below.
 
-```{r}
+```{r making-spatial-experiment-object}
 # Sample data frame with x,y,z coords and cell type identity
 df <- data.frame("x" = runif(10),
                  "y" = runif(10),
@@ -79,7 +79,7 @@ that to by yourself too.
 You can extract the x,y,z coordinates and cell type identity of each cell. If
 you put any metadata or an assay in the SpatialExperiment object, you can get
 that back too.
-```{r}
+```{r access-spatial-experiment-object-info}
 # Getting the coordinates
 spe_coords <- SpatialExperiment::spatialCoords(spe)
 head(spe_coords)
@@ -108,7 +108,7 @@ The naming used to refer to the x,y,z coordinates must be "Cell.X.Position",
 It's named this way to mirror the naming in SPIAT. The code below shows you how
 to do this.
 
-```{r}
+```{r change-x-y-z-coord-naming}
 # Changing the names of the x,y,z coordinates so it works with SPIAT3D
 colnames(SpatialExperiment::spatialCoords(spe)) <- c("Cell.X.Position", "Cell.Y.Position", "Cell.Z.Position")
 head(SpatialExperiment::spatialCoords(spe))
@@ -126,7 +126,7 @@ correct name that matches with your SpatialExperiment object. You can also
 change your SpatialExperiment object to use another name instead, as shown 
 below.
 
-```{r}
+```{r coldata-of-spatial-experiment-object}
 # Printing colData of SpatialExperiment object, it should include what you have
 # used to refer to your cell types.
 print(colnames(SummarizedExperiment::colData(spe)))

@@ -7,14 +7,14 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-```{r, include = FALSE}
+```{r setup, include = FALSE}
 knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>"
 )
 ```
 
-```{r setup}
+```{r load-package}
 library(SPIAT3D)
 ```
 
@@ -48,7 +48,7 @@ This vignette will go through how to use these colocalization metrics, plus some
 extra stuff :). Firstly, you will need 3D spatial data to analyse. I will be 
 using a simulated dataset available in this package.
 
-```{r}
+```{r load-spatial-experiment-object}
 # Get simulated SpatialExperiment object to use as an example for analysis
 simulated_spe <- readRDS(system.file("extdata", "simulated_spe.RDS", package = "SPIAT3D"))
 
@@ -79,7 +79,7 @@ and purple cells are found in each sphere.
 
 Here, the red cells represent the "reference" cell type, while the blue and 
 purple cells represent the "target" cell type.
-```{r out.width='80%'}
+```{r cell-colocalization-concept, out.width='80%'}
 # Showing nice image to describe cell colocalization concept
 knitr::include_graphics("figures/cell_colocalization.png")
 ```
@@ -88,7 +88,7 @@ knitr::include_graphics("figures/cell_colocalization.png")
 This function is straight forward. It is simply the number of target cells found
 within the sphere drawn around each reference cell. A higher number suggests a
 higher degree of colocalization.
-```{r}
+```{r neighbourhood-counts}
 neighbourhood_counts <- calculate_neighbourhood_counts3D(
     spe = simulated_spe,
     reference_cell_type = "Tumour",
@@ -112,7 +112,7 @@ apparent when considering absolute counts alone with the NC metric.
 Note that it doesn't make much sense to make the reference and target cell type
 the same, I've set the output to just be 1 for this case.
 
-```{r}
+```{r cells-in-neighbourhood}
 cells_in_neighbourhood <- calculate_cells_in_neighbourhood3D(
     spe = simulated_spe,
     reference_cell_type = "Tumour",
@@ -140,14 +140,14 @@ similar/balanced (i.e. 50% reference and 50% target) around each reference cell.
 In the image below, the proportion of red and blue cells around the red cell is 
 balanced, so entropy is maxed at 1. But on the right, its dominated by blue 
 cells, so entropy is 0.
-```{r out.width='80%'}
+```{r neighbourhood-entropy-concept, out.width='80%'}
 # Showing nice image to describe neighbourhood entropy concept
 knitr::include_graphics("figures/neighbourhood_entropy.png")
 ```
 
 Note that it makes zero sense to make the reference and target cell type the 
 same, I've set the output to be NA for this case.
-```{r}
+```{r neighbourhood-entropy}
 neighbourhood_entropy <- calculate_neighbourhood_entropy3D(
     spe = simulated_spe,
     reference_cell_type = "Tumour",
@@ -184,7 +184,7 @@ mixing score. It is normalised so that NMS equals 1 when applied to a tissue
 where the reference and target cell are randomly arranged, following a complete
 spatial randomness pattern.
 
-```{r}
+```{r mixing-score-and-normalised-mixing-score}
 mixing_scores <- calculate_mixing_scores3D(
     spe = simulated_spe,
     reference_cell_types = c("Tumour", "Immune"),
@@ -215,7 +215,7 @@ target cell, while the opposite indicates repulsion.
 Note that the expected CK is a constant and does not depend on the cell types 
 you input, it only depends on the radius.
 
-```{r}
+```{r cross-k-function}
 cross_K <- calculate_cross_K3D(
     spe = simulated_spe,
     reference_cell_type = "Tumour",
@@ -233,7 +233,7 @@ The cross L-function (CL) is a linearised form of the CK. CL will show the same
 trends as CK, but the trends will grow linearly, which may be easier to 
 interpret than CK, which follows cubic growth in 3D.
 
-```{r}
+```{r cross-l-function}
 cross_L <- calculate_cross_L3D(
     spe = simulated_spe,
     reference_cell_type = "Tumour",
@@ -260,7 +260,7 @@ When compared to a complete spatial randomness distribution, observed CG values
 above the expected CG suggests clustering between reference and target cells, 
 while the opposite suggests repulsion.
 
-```{r}
+```{r cross-g-function}
 cross_G <- calculate_cross_G3D(
     spe = simulated_spe,
     reference_cell_type = "Tumour",
@@ -290,7 +290,7 @@ Hence, interpreting co-occurrence is straightforward, as observed COO values
 greater than 1 indicate clustering between reference and target cells, while 
 values less than 1 indicate repulsion.
 
-```{r}
+```{r co-occurrence}
 co_occurrence <- calculate_co_occurrence3D(
     spe = simulated_spe,
     reference_cell_type = "Tumour",
@@ -320,7 +320,7 @@ COO. Additionally, FCO requires less memory and is faster than COO, as
 calculating the proportion of target cells in the entire tissue is a very
 simple calculation.
 
-```{r}
+```{r fast-co-occurrence}
 fast_co_occurrence <- calculate_fast_co_occurrence3D(
     spe = simulated_spe,
     reference_cell_type = "Tumour",
@@ -357,7 +357,7 @@ By calculating these cell colocalization metrics across a gradient, we can
 understand how the levels of interaction between cells varies at different 
 distances.
 
-```{r}
+```{r gradient-based-metrics}
 # Calculating cells in neighbourhood gradient
 cells_in_neighbourhood_gradient <- calculate_cells_in_neighbourhood_gradient3D(
     spe = simulated_spe,
@@ -392,7 +392,7 @@ radii.
 I found this useful for large analysis projects, where I got lazy writing
 each function one by one.
 
-```{r}
+```{r combination-of-functions}
 # Function to calculate all cell colocalization metrics for a single radius
 single_radius_cc_output <- calculate_all_single_radius_cc_metrics3D(
     spe = simulated_spe,
