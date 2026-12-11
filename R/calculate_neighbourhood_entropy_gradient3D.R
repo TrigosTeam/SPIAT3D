@@ -63,7 +63,7 @@ calculate_neighbourhood_entropy_gradient3D <- function(spe,
 
     if (is.null(neighbourhood_entropy_df)) return(NULL)
 
-    result[i, ] <- apply(neighbourhood_entropy_df[ , paste(target_cell_types, "_entropy", sep = "")], 2, mean, na.rm = T)
+    result[i, ] <- apply(neighbourhood_entropy_df[ , paste(target_cell_types, "_entropy", sep = "")], 2, mean, na.rm = TRUE)
   }
 
   # Add a radius column to the result

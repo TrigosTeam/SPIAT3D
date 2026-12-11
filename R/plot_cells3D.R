@@ -117,11 +117,11 @@ plot_cells3D <- function(spe,
                    colors = plot_colours,
                    marker = list(size = 2))
 
-    fig <- layout(fig, scene = list(xaxis = list(title = 'x', showgrid = T, showaxeslabels = F, showticklabels = T, gridwidth = 5,
+    fig <- layout(fig, scene = list(xaxis = list(title = 'x', showgrid = TRUE, showaxeslabels = FALSE, showticklabels = TRUE, gridwidth = 5,
                                                  titlefont = list(size = 20), tickfont = list(size = 15)),
-                                    yaxis = list(title = 'y', showgrid = T, showaxeslabels = F, showticklabels = T, gridwidth = 5,
+                                    yaxis = list(title = 'y', showgrid = TRUE, showaxeslabels = FALSE, showticklabels = TRUE, gridwidth = 5,
                                                  titlefont = list(size = 20), tickfont = list(size = 15)),
-                                    zaxis = list(title = 'z', showgrid = T, showaxeslabels = F, showticklabels = T, gridwidth = 5,
+                                    zaxis = list(title = 'z', showgrid = TRUE, showaxeslabels = FALSE, showticklabels = TRUE, gridwidth = 5,
                                                  titlefont = list(size = 20), tickfont = list(size = 15))))
 
     return(fig)

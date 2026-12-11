@@ -64,7 +64,7 @@ calculate_minimum_distances_to_clusters3D <- function(spe,
                                                       cell_types_outside_cluster,
                                                       cluster_colname,
                                                       feature_colname,
-                                                      plot_image = T) {
+                                                      plot_image = TRUE) {
 
     # Check input parameters
     if (!is(spe, "SpatialExperiment")) {

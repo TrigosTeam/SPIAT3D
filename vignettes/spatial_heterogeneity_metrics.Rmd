@@ -68,7 +68,7 @@ cell_prop_grid_metrics <- calculate_cell_proportion_grid_metrics3D(
     reference_cell_types = c("Others"),
     target_cell_types = c("Tumour", "Immune"),
     feature_colname = "Cell.Type",
-    plot_image = T
+    plot_image = TRUE
 )
 
 # Plot
@@ -89,7 +89,7 @@ entropy_grid_metrics <- calculate_entropy_grid_metrics3D(
     n_splits = 10,
     cell_types_of_interest = c("Tumour", "Immune"),
     feature_colname = "Cell.Type",
-    plot_image = T
+    plot_image = TRUE
 )
 
 # Plot
@@ -137,7 +137,7 @@ print(prevalence)
 prevalence_gradient <- calculate_prevalence_gradient3D(
     grid_metrics = cell_prop_grid_metrics,
     metric_colname = "proportion",
-    show_AUC = T,
+    show_AUC = TRUE,
     plot_image = TRUE
 )
 
@@ -145,7 +145,7 @@ prevalence_gradient <- calculate_prevalence_gradient3D(
 prevalence_gradient <- calculate_prevalence_gradient3D(
     grid_metrics = entropy_grid_metrics,
     metric_colname = "entropy",
-    show_AUC = T,
+    show_AUC = TRUE,
     plot_image = TRUE
 )
 ```

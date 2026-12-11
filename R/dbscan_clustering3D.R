@@ -89,7 +89,7 @@ dbscan_clustering3D <- function(spe,
     spe_subset <- spe[ , spe[[feature_colname]] %in% cell_types_of_interest]
     spe_subset_coords <- spatialCoords(spe_subset)
 
-    db <- dbscan(spe_subset_coords, eps = radius, minPts = minimum_cells_in_radius, borderPoints = F)
+    db <- dbscan(spe_subset_coords, eps = radius, minPts = minimum_cells_in_radius, borderPoints = FALSE)
     n_clusters <- max(db$cluster)
     if (n_clusters == 0) {
         stop("No clusters identified. Consider increasing `radius` and/or decreasing `minimum_cells_in_radius`.")

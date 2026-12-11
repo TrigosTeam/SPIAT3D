@@ -178,7 +178,7 @@ cluster_cell_props <- calculate_cell_proportions_of_clusters3D(
     spe = alpha_hull_spe,
     cluster_colname = "alpha_hull_cluster",
     feature_colname = "Cell.Type",
-    plot_image = T
+    plot_image = TRUE
 )
 
 print(cluster_cell_props)

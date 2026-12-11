@@ -60,7 +60,7 @@ calculate_cells_in_neighbourhood_gradient3D <- function(spe,
 
     if (is.null(cell_proportions_neighbourhood_proportions_df)) return(NULL)
 
-    result[i, ] <- apply(cell_proportions_neighbourhood_proportions_df[ , paste(target_cell_types, "_prop", sep = "")], 2, mean, na.rm = T)
+    result[i, ] <- apply(cell_proportions_neighbourhood_proportions_df[ , paste(target_cell_types, "_prop", sep = "")], 2, mean, na.rm = TRUE)
   }
 
   # Add a radius column to the result
