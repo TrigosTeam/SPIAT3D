@@ -39,36 +39,44 @@
 #'
 #' @export
 
-calculate_cell_proportion_grid_metrics3D <- function(spe,
-                                                     n_splits,
-                                                     reference_cell_types,
-                                                     target_cell_types,
-                                                     feature_colname,
-                                                     plot_image = TRUE) {
+calculate_cell_proportion_grid_metrics3D <- function(
+    spe,
+    n_splits,
+    reference_cell_types,
+    target_cell_types,
+    feature_colname,
+    plot_image = TRUE
+) {
 
     # Check input parameters
     if (!is(spe, "SpatialExperiment")) {
         stop("`spe` is not a SpatialExperiment object.")
     }
-    # Check if there are empty strings or string of only spaces in 'cell_types_of_interest'
+    # Check if there are empty strings or string of only spaces in
+    # 'cell_types_of_interest'
     if (length(spe[[feature_colname]][trimws(spe[[feature_colname]]) == ""]) > 0) {
         stop("spe cannot contain cell types that are an empty string or a string of only spaces.")
     }
-    if (!(is.integer(n_splits) && length(n_splits) == 1 || (is.numeric(n_splits) && length(n_splits) == 1 && n_splits > 0 && n_splits%%1 == 0))) {
+    if (!(is.integer(n_splits) && length(n_splits) == 1 ||
+        (is.numeric(n_splits) &&
+        length(n_splits) == 1 &&
+        n_splits > 0 &&
+        n_splits%%1 == 0))
+    ) {
         stop("`n_splits` is not a positive integer.")
     }
     ## Check reference_cell_types are found in the spe object
     unknown_cell_types <- setdiff(reference_cell_types, spe[[feature_colname]])
     if (length(unknown_cell_types) != 0) {
         warning("The following cell types in reference_cell_types are not found in the spe object:\n   ",
-                      paste(unknown_cell_types, collapse = ", "))
+            paste(unknown_cell_types, collapse = ", "))
         return(NULL)
     }
     ## Check target_cell_types are found in the spe object
     unknown_cell_types <- setdiff(target_cell_types, spe[[feature_colname]])
     if (length(unknown_cell_types) != 0) {
         warning("The following cell types in target_cell_types are not found in the spe object:\n   ",
-                      paste(unknown_cell_types, collapse = ", "))
+            paste(unknown_cell_types, collapse = ", "))
         return(NULL)
     }
     # Check if there is intersection between reference_cell_types and target_cell_types
@@ -100,7 +108,9 @@ calculate_cell_proportion_grid_metrics3D <- function(spe,
         result$reference <- grid_prism_cell_matrix[[reference_cell_types]]
     }
     else {
-        result$reference <- rowSums(grid_prism_cell_matrix[ , reference_cell_types])
+        result$reference <- rowSums(
+            grid_prism_cell_matrix[ , reference_cell_types]
+        )
     }
     if (length(target_cell_types) == 1) {
         result$target <- grid_prism_cell_matrix[[target_cell_types]]

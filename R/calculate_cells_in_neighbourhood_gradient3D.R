@@ -37,40 +37,54 @@
 #'
 #' @export
 
-calculate_cells_in_neighbourhood_gradient3D <- function(spe,
-                                                        reference_cell_type,
-                                                        target_cell_types,
-                                                        radii,
-                                                        feature_colname,
-                                                        plot_image = TRUE) {
+calculate_cells_in_neighbourhood_gradient3D <- function(
+    spe,
+    reference_cell_type,
+    target_cell_types,
+    radii,
+    feature_colname,
+    plot_image = TRUE
+) {
 
-  if (!(is.numeric(radii) && length(radii) > 1)) {
-    stop("`radii` is not a numeric vector with at least 2 values")
-  }
+    if (!(is.numeric(radii) && length(radii) > 1)) {
+        stop("`radii` is not a numeric vector with at least 2 values")
+    }
 
-  result <- data.frame(matrix(nrow = length(radii), ncol = length(target_cell_types)))
-  colnames(result) <- target_cell_types
+    result <- data.frame(
+        matrix(nrow = length(radii), ncol = length(target_cell_types))
+    )
+    colnames(result) <- target_cell_types
 
-  for (i in seq(length(radii))) {
-    cell_proportions_neighbourhood_proportions_df <- calculate_cells_in_neighbourhood3D(spe,
-                                                                                        reference_cell_type,
-                                                                                        target_cell_types,
-                                                                                        radii[i],
-                                                                                        feature_colname)
+    for (i in seq(length(radii))) {
+        cell_proportions_neighbourhood_proportions_df <- calculate_cells_in_neighbourhood3D(
+            spe,
+            reference_cell_type,
+            target_cell_types,
+            radii[i],
+            feature_colname
+        )
 
-    if (is.null(cell_proportions_neighbourhood_proportions_df)) return(NULL)
+        if (is.null(cell_proportions_neighbourhood_proportions_df)) return(NULL)
 
-    result[i, ] <- apply(cell_proportions_neighbourhood_proportions_df[ , paste(target_cell_types, "_prop", sep = "")], 2, mean, na.rm = TRUE)
-  }
+        result[i, ] <- apply(
+            cell_proportions_neighbourhood_proportions_df[ , paste(target_cell_types, "_prop", sep = "")],
+            2,
+            mean,
+            na.rm = TRUE
+        )
+    }
 
-  # Add a radius column to the result
-  result$radius <- radii
+    # Add a radius column to the result
+    result$radius <- radii
 
-  # Plot
-  if (plot_image) {
-    fig <- plot_cells_in_neighbourhood_gradient3D(result, reference_cell_type)
-    show(fig)
-  }
+    # Plot
+    if (plot_image) {
+        fig <- plot_cells_in_neighbourhood_gradient3D(
+            result,
+            reference_cell_type
+        )
+        show(fig)
+    }
 
-  return(result)
+    return(result)
 }

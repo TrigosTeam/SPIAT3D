@@ -33,11 +33,13 @@
 #'
 #' @export
 
-calculate_all_single_radius_cc_metrics3D <- function(spe,
-                                                     reference_cell_type,
-                                                     target_cell_types,
-                                                     radius,
-                                                     feature_colname) {
+calculate_all_single_radius_cc_metrics3D <- function(
+    spe,
+    reference_cell_type,
+    target_cell_types,
+    radius,
+    feature_colname
+) {
 
     # Check input parameters
     if (!is(spe, "SpatialExperiment")) {
@@ -72,52 +74,65 @@ calculate_all_single_radius_cc_metrics3D <- function(spe,
     unknown_cell_types <- setdiff(target_cell_types, spe[[feature_colname]])
     if (length(unknown_cell_types) != 0) {
         warning("The following cell types in target_cell_types are not found in the spe object:\n   ",
-                      paste(unknown_cell_types, collapse = ", "))
+            paste(unknown_cell_types, collapse = ", "))
     }
 
     # Define result
-    result <- list("neighbourhood_counts" = list(),
-                   "cells_in_neighbourhood" = list(),
-                   "neighbourhood_entropy" = list(),
-                   "mixing_score" = list(),
-                   "cross_K" = list(),
-                   "cross_L" = list(),
-                   "cross_G" = list(),
-                   "fast_co_occurrence" = list())
+    result <- list(
+        "neighbourhood_counts" = list(),
+        "cells_in_neighbourhood" = list(),
+        "neighbourhood_entropy" = list(),
+        "mixing_score" = list(),
+        "cross_K" = list(),
+        "cross_L" = list(),
+        "cross_G" = list(),
+        "fast_co_occurrence" = list()
+    )
 
     # Define other constants
-    mixing_score_df_colnames <- c("ref_cell_type",
-                                  "tar_cell_type",
-                                  "n_ref_cells",
-                                  "n_tar_cells",
-                                  "n_ref_tar_interactions",
-                                  "n_ref_ref_interactions",
-                                  "mixing_score",
-                                  "normalised_mixing_score")
+    mixing_score_df_colnames <- c(
+        "ref_cell_type",
+        "tar_cell_type",
+        "n_ref_cells",
+        "n_tar_cells",
+        "n_ref_tar_interactions",
+        "n_ref_ref_interactions",
+        "mixing_score",
+        "normalised_mixing_score"
+    )
 
-    cross_K_df_colnames <- c("reference",
-                             "expected",
-                             target_cell_types)
-    cross_G_df_colnames <- c("observed_cross_G",
-                             "expected_cross_G")
-    fast_co_occurrence_df_colnames <- c("reference",
-                                        target_cell_types)
+    cross_K_df_colnames <- c(
+        "reference",
+        "expected",
+        target_cell_types
+    )
+    cross_G_df_colnames <- c(
+        "observed_cross_G",
+        "expected_cross_G"
+    )
+    fast_co_occurrence_df_colnames <- c(
+        "reference",
+        target_cell_types
+    )
 
     # Get rough dimensions of window for cross_K
     spe_coords <- data.frame(spatialCoords(spe))
-    length <- (max(spe_coords$Cell.X.Position) - min(spe_coords$Cell.X.Position))
-    width  <- (max(spe_coords$Cell.Y.Position) - min(spe_coords$Cell.Y.Position))
-    height <- (max(spe_coords$Cell.Z.Position) - min(spe_coords$Cell.Z.Position))
+    length <- max(spe_coords$Cell.X.Position) - min(spe_coords$Cell.X.Position)
+    width  <- max(spe_coords$Cell.Y.Position) - min(spe_coords$Cell.Y.Position)
+    height <- max(spe_coords$Cell.Z.Position) - min(spe_coords$Cell.Z.Position)
 
     # Get volume of the window the cells are in
     volume <- length * width * height
 
-    # All single radius cc metrics stem from calculate_neighbourhood_entropy3D function
-    neighbourhood_entropy_df <- calculate_neighbourhood_entropy3D(spe,
-                                                                  reference_cell_type,
-                                                                  target_cell_types,
-                                                                  radius,
-                                                                  feature_colname)
+    # All single radius cc metrics stem from calculate_neighbourhood_entropy3D
+    # function
+    neighbourhood_entropy_df <- calculate_neighbourhood_entropy3D(
+        spe,
+        reference_cell_type,
+        target_cell_types,
+        radius,
+        feature_colname
+    )
 
     ## Neighbourhood counts ----------
     result[["neighbourhood_counts"]] <- neighbourhood_entropy_df[ , c("ref_cell_id", target_cell_types)]
@@ -130,33 +145,51 @@ calculate_all_single_radius_cc_metrics3D <- function(spe,
 
     ## Mixing score -----------------
     for (target_cell_type in target_cell_types) {
-        mixing_score_df <- data.frame(matrix(nrow = 1, ncol = length(mixing_score_df_colnames)))
+        mixing_score_df <- data.frame(
+            matrix(nrow = 1, ncol = length(mixing_score_df_colnames))
+        )
         colnames(mixing_score_df) <- mixing_score_df_colnames
         mixing_score_df$ref_cell_type <- reference_cell_type
 
         # No need to fill in mixing_score_df if the reference and target cell is the same
         if (reference_cell_type != target_cell_type) {
             mixing_score_df$tar_cell_type <- target_cell_type
+
             mixing_score_df$n_ref_cells <- sum(spe[[feature_colname]] == reference_cell_type)
+
             mixing_score_df$n_tar_cells <- sum(spe[[feature_colname]] == target_cell_type)
+
             mixing_score_df$n_ref_tar_interactions <- sum(neighbourhood_entropy_df[[target_cell_type]])
+
             mixing_score_df$n_ref_ref_interactions <- sum(neighbourhood_entropy_df[[reference_cell_type]])
-            mixing_score_df$mixing_score <- mixing_score_df$n_ref_tar_interactions / (0.5 * mixing_score_df$n_ref_ref_interactions)
-            mixing_score_df$normalised_mixing_score <- 0.5 * mixing_score_df$mixing_score * mixing_score_df$n_ref_cells / mixing_score_df$n_tar_cell
-            if (is.infinite(mixing_score_df$mixing_score)) mixing_score_df$mixing_score <- NA
-            if (is.infinite(mixing_score_df$normalised_mixing_score)) mixing_score_df$normalised_mixing_score <- NA
+
+            mixing_score_df$mixing_score <- mixing_score_df$n_ref_tar_interactions /
+                (0.5 * mixing_score_df$n_ref_ref_interactions)
+
+            mixing_score_df$normalised_mixing_score <- 0.5 * mixing_score_df$mixing_score * mixing_score_df$n_ref_cells /
+                mixing_score_df$n_tar_cell
+
+            if (is.infinite(mixing_score_df$mixing_score)) {
+                mixing_score_df$mixing_score <- NA
+            }
+            if (is.infinite(mixing_score_df$normalised_mixing_score)) {
+                mixing_score_df$normalised_mixing_score <- NA
+            }
             result[["mixing_score"]][[target_cell_type]] <- mixing_score_df
         }
     }
 
     ## Cross_K ---------------------
-    cross_K_df <- data.frame(matrix(nrow = 1, ncol = length(cross_K_df_colnames)))
+    cross_K_df <- data.frame(
+        matrix(nrow = 1, ncol = length(cross_K_df_colnames))
+    )
     colnames(cross_K_df) <- cross_K_df_colnames
     cross_K_df$reference <- reference_cell_type
     cross_K_df$expected <- (4 / 3) * pi * radius^3
 
     for (target_cell_type in target_cell_types) {
-        cross_K_df[[target_cell_type]] <- (((volume * sum(neighbourhood_entropy_df[[target_cell_type]])) / sum(spe[[feature_colname]] == reference_cell_type)) / sum(spe[[feature_colname]] == target_cell_type))
+        cross_K_df[[target_cell_type]] <- (((volume * sum(neighbourhood_entropy_df[[target_cell_type]])) /
+                                                sum(spe[[feature_colname]] == reference_cell_type)) / sum(spe[[feature_colname]] == target_cell_type))
     }
     result[["cross_K"]] <- cross_K_df
 
@@ -167,13 +200,20 @@ calculate_all_single_radius_cc_metrics3D <- function(spe,
 
     ## Cross_G ---------------------
     for (target_cell_type in target_cell_types) {
-        cross_G_df <- data.frame(matrix(nrow = 1, ncol = length(cross_G_df_colnames)))
+        cross_G_df <- data.frame(
+            matrix(nrow = 1, ncol = length(cross_G_df_colnames))
+        )
         colnames(cross_G_df) <- cross_G_df_colnames
 
         reference_target_interactions <- neighbourhood_entropy_df[[target_cell_type]]
+
         n_target_cells <- sum(spe[[feature_colname]] == target_cell_type)
+
         target_cell_type_intensity <- n_target_cells / volume
-        observed_cross_G <- sum(reference_target_interactions != 0) / length(reference_target_interactions)
+
+        observed_cross_G <- sum(reference_target_interactions != 0) /
+            length(reference_target_interactions)
+
         expected_cross_G <- 1 - exp(-1 * target_cell_type_intensity * (4 / 3) * pi * radius^3)
 
         cross_G_df$observed_cross_G <- observed_cross_G
@@ -184,15 +224,22 @@ calculate_all_single_radius_cc_metrics3D <- function(spe,
 
     ## Fast_co_occurrence ---------------
     all_cell_types <- unique(spe[[feature_colname]])
-    neighbourhood_counts_df <- calculate_neighbourhood_counts3D(spe,
-                                                                reference_cell_type,
-                                                                all_cell_types,
-                                                                radius,
-                                                                feature_colname)
+    neighbourhood_counts_df <- calculate_neighbourhood_counts3D(
+        spe,
+        reference_cell_type,
+        all_cell_types,
+        radius,
+        feature_colname
+    )
 
-    neighbourhood_counts_df$total <- rowSums(neighbourhood_counts_df[, -1], na.rm = TRUE)
+    neighbourhood_counts_df$total <- rowSums(
+        neighbourhood_counts_df[, -1],
+        na.rm = TRUE
+    )
 
-    fast_co_occurrence_df <- data.frame(matrix(nrow = 1, ncol = length(fast_co_occurrence_df_colnames)))
+    fast_co_occurrence_df <- data.frame(
+        matrix(nrow = 1, ncol = length(fast_co_occurrence_df_colnames))
+    )
     colnames(fast_co_occurrence_df) <- fast_co_occurrence_df_colnames
     fast_co_occurrence_df$reference <- reference_cell_type
 
@@ -209,13 +256,16 @@ calculate_all_single_radius_cc_metrics3D <- function(spe,
 
         n_target_cells_in_reference_cell_type_radius <- sum(neighbourhood_counts_df[[target_cell_type]])
 
-        target_cell_type_proportion_in_reference_cell_type_radius <- n_target_cells_in_reference_cell_type_radius / n_cells_in_reference_cell_type_radius
+        target_cell_type_proportion_in_reference_cell_type_radius <- n_target_cells_in_reference_cell_type_radius /
+            n_cells_in_reference_cell_type_radius
 
         n_target_cells_in_spe <- sum(spe[[feature_colname]] == target_cell_type)
 
-        target_cell_type_proportion_in_spe <- n_target_cells_in_spe / n_cells_in_spe
+        target_cell_type_proportion_in_spe <- n_target_cells_in_spe /
+            n_cells_in_spe
 
-        target_cell_type_fast_co_occurrence <- target_cell_type_proportion_in_reference_cell_type_radius / target_cell_type_proportion_in_spe
+        target_cell_type_fast_co_occurrence <- target_cell_type_proportion_in_reference_cell_type_radius /
+            target_cell_type_proportion_in_spe
 
         fast_co_occurrence_df[[target_cell_type]] <- target_cell_type_fast_co_occurrence
     }
