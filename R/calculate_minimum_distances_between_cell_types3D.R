@@ -167,7 +167,7 @@ calculate_minimum_distances_between_cell_types3D <- function(spe,
 
     # Print summary
     if (show_summary) {
-        print(summarise_distances_between_cell_types3D(result))
+        show(summarise_distances_between_cell_types3D(result))
     }
 
     # Plot

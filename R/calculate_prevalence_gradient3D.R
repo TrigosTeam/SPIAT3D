@@ -76,7 +76,7 @@ calculate_prevalence_gradient3D <- function(grid_metrics,
   # Show AUC of prevalence gradient graph
   if (show_AUC) {
     AUC_value <- sum(diff(result$threshold) * (head(result$prevalence, -1) + tail(result$prevalence, -1)) / 2)
-    print(paste("AUC:", round(AUC_value, 2)))
+    show(paste("AUC:", round(AUC_value, 2)))
   }
 
   # Plot
