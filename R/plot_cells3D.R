@@ -52,13 +52,14 @@ plot_cells3D <- function(spe,
         stop("`plot_colours` is not a character vector or NULL.")
     }
     if (is.character(plot_colours)) {
-        non_colours <- plot_colours[which(!(sapply(plot_colours, function(X) {
+        non_colours <- plot_colours[which(!(vapply(plot_colours, function(X) {
             tryCatch(is.matrix(col2rgb(X)),
                      error = function(e) FALSE)
-        })))]
+        }, logical(1))))]
+
         if (length(non_colours) > 0) {
-            stop(paste("The following plot_colours are not colours:\n   ",
-                       paste(non_colours, collapse = ", ")))
+            stop("The following plot_colours are not colours:\n   ",
+                 paste(non_colours, collapse = ", "))
         }
     }
     if (!is.character(feature_colname)) {

@@ -69,9 +69,9 @@ calculate_prevalence_gradient3D <- function(grid_metrics,
   result <- data.frame(threshold = thresholds)
 
   # Get prevalences for each threshold
-  result$prevalence <- sapply(thresholds, function(threshold) {
+  result$prevalence <- vapply(thresholds, function(threshold) {
     calculate_prevalence3D(grid_metrics, metric_colname, threshold)
-  })
+  }, numeric(1))
 
   # Show AUC of prevalence gradient graph
   if (show_AUC) {
