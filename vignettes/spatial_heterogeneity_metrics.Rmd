@@ -165,16 +165,16 @@ spatial weight matrices to choose from, including "queen", "rook" and "IDW".
 Global Moran's I ranges from -1 to 1. Interpretation of Global Moran’s I is as 
 follows:
 
-1.	Positive Global Moran’s I occurs when proportion/entropy values at nearby 
+1. Positive Global Moran’s I occurs when proportion/entropy values at nearby 
 locations are similar, such as when rectangular prisms with high proportion 
 values cluster together, and rectangular prisms with low proportion values 
 cluster together.
 
-2.	Negative Global Moran’s I when proportion/entropy values at nearby locations 
+2. Negative Global Moran’s I when proportion/entropy values at nearby locations 
 are dissimilar, such as when rectangular prisms with high entropy values 
 surround themselves with rectangular prisms with low entropy values. 
 
-3.	Zero Global Moran’s I suggests no link between proportion/entropy values at 
+3. Zero Global Moran’s I suggests no link between proportion/entropy values at 
 nearby locations and that the location of each rectangular prism is independent 
 of their metric value.
 
