@@ -21,10 +21,6 @@ You can install the development version of SPIAT3D from
 ``` r
 install.packages("devtools")
 devtools::install_github("TrigosTeam/SPIAT3D")
-
-if (!requireNamespace("BiocManager", quietly = TRUE))     
-  install.packages("BiocManager")
-BiocManager::install("SpatialExperiment")
 ```
 
 ## Vignette
